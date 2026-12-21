@@ -7,6 +7,7 @@ const STORAGE_KEY = 'itocash_tema'
 const modeTema = ref<ModeTema>(
   (typeof localStorage !== 'undefined' && (localStorage.getItem(STORAGE_KEY) as ModeTema)) || 'system',
 )
+const temaAktif = ref<'light' | 'dark'>('light')
 
 let initialized = false
 
@@ -18,6 +19,7 @@ function applyThemeToDom(mode: ModeTema) {
     window.matchMedia('(prefers-color-scheme: dark)').matches
 
   const resolved = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode
+  temaAktif.value = resolved
   document.documentElement.setAttribute('data-theme', resolved)
 
   const themeMeta = document.querySelector('meta[name="theme-color"]')
@@ -74,6 +76,7 @@ export function useTheme() {
 
   return {
     modeTema,
+    temaAktif,
     setTema,
     toggleTema,
   }
