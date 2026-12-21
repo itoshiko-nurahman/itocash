@@ -616,6 +616,19 @@ const trendOptions = computed<ChartOptions<'line'>>(() => ({
   min-width: 0;
 }
 
+/* Layar lebar: kartu grafik berdampingan, bagian kontrol tetap selebar penuh */
+@media (min-width: 1100px) {
+  .stat-page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .stat-page > :not(.chart-card) {
+    grid-column: 1 / -1;
+  }
+}
+
 .period-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

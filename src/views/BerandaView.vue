@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  ChevronDown,
   ChevronRight,
   HandCoins,
   Mail,
@@ -53,6 +54,27 @@ const { data: daftarTarget } = useLiveQuery<TargetTabungan[]>(
   () => db.targetTabungan.filter((t) => t.deletedAt === null).toArray(),
   [],
 )
+
+// Daftar dompet bisa disembunyikan; pilihan diingat per perangkat
+const KUNCI_DOMPET_TERTUTUP = 'itocash:beranda-dompet-tertutup'
+
+function bacaDompetTertutup(): boolean {
+  try {
+    return localStorage.getItem(KUNCI_DOMPET_TERTUTUP) === '1'
+  } catch {
+    return false
+  }
+}
+
+const dompetTertutup = ref(bacaDompetTertutup())
+
+watch(dompetTertutup, (nilai) => {
+  try {
+    localStorage.setItem(KUNCI_DOMPET_TERTUTUP, nilai ? '1' : '0')
+  } catch {
+    // penyimpanan tidak tersedia: pilihan hanya berlaku selama sesi ini
+  }
+})
 
 const { data: utangAktif } = useLiveQuery<Utang[]>(
   () => db.utang.filter((u) => u.deletedAt === null).toArray(),
@@ -124,6 +146,7 @@ function subjudulTransaksi(trx: Transaksi): string {
 
 <template>
   <div class="beranda">
+    <div class="beranda-kolom">
     <!-- Kartu Utama: Total Saldo + Pil Pemasukan & Pengeluaran + Selisih Bulan Lalu -->
     <section class="card hero-card">
       <div class="hero-top">
@@ -209,15 +232,29 @@ function subjudulTransaksi(trx: Transaksi): string {
       <span class="draf-pill num-tabular">{{ jumlahDrafMenunggu }}</span>
       <ChevronRight :size="18" class="muted" />
     </RouterLink>
+    </div>
 
+    <div class="beranda-kolom">
     <!-- Daftar Dompet dengan Saldo Terhitung -->
     <section>
       <div class="section-head">
         <h2 class="section-label">Daftar Dompet</h2>
-        <RouterLink to="/dompet" class="section-link">Kelola</RouterLink>
+        <div class="section-actions">
+          <button
+            type="button"
+            class="section-toggle"
+            :aria-expanded="!dompetTertutup"
+            aria-controls="daftar-dompet"
+            @click="dompetTertutup = !dompetTertutup"
+          >
+            {{ dompetTertutup ? 'Tampilkan' : 'Sembunyikan' }}
+            <ChevronDown :size="14" class="toggle-chevron" :class="{ 'toggle-chevron-tutup': dompetTertutup }" />
+          </button>
+          <RouterLink to="/dompet" class="section-link">Kelola</RouterLink>
+        </div>
       </div>
 
-      <div class="card wallet-list">
+      <div v-show="!dompetTertutup" id="daftar-dompet" class="card wallet-list">
         <RouterLink
           v-for="item in dompetDenganSaldo"
           :key="item.dompet.id"
@@ -305,15 +342,65 @@ function subjudulTransaksi(trx: Transaksi): string {
         </button>
       </div>
     </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .beranda {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.beranda-kolom {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
+  align-content: start;
+}
+
+/* Layar lebar: dua kolom, ringkasan di kiri, dompet dan transaksi di kanan */
+@media (min-width: 1280px) {
+  .beranda {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 24px;
+    align-items: start;
+  }
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.section-toggle:hover {
+  color: var(--text-primary);
+}
+
+.toggle-chevron {
+  transition: transform 0.2s ease;
+}
+
+.toggle-chevron-tutup {
+  transform: rotate(-90deg);
 }
 
 .hero-card {

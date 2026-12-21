@@ -494,6 +494,17 @@ async function handleSimpanBatas() {
   min-width: 0;
 }
 
+@media (min-width: 1100px) {
+  .cat-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cat-list > .section-label {
+    grid-column: 1 / -1;
+  }
+}
+
 .cat-card {
   display: flex;
   flex-direction: column;

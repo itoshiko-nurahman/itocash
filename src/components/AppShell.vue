@@ -448,7 +448,7 @@ const desktopLinks = [
 
   .main-column {
     flex: 1;
-    max-width: 760px;
+    max-width: 1200px;
     margin: 0 auto;
     padding-bottom: 32px;
   }
