@@ -28,7 +28,8 @@ const warnaPilihan = [
 const nama = ref('')
 const jenis = ref<JenisDompet>('bank')
 const warna = ref('#10C088')
-const saldoAwalText = ref('0')
+// type="number" membuat Vue mengubah isi v-model menjadi number, jadi tipenya bisa string atau number
+const saldoAwalText = ref<string | number>('0')
 const errorPesan = ref('')
 const konfirmasiArsip = ref(false)
 const sedangMenyimpan = ref(false)
@@ -56,7 +57,8 @@ watch(
 
 async function handleSimpan() {
   errorPesan.value = ''
-  const parsedSaldo = Number(saldoAwalText.value.replace(/[^\d-]/g, '')) || 0
+  const saldoMentah = Number(saldoAwalText.value)
+  const parsedSaldo = Number.isFinite(saldoMentah) ? saldoMentah : 0
 
   sedangMenyimpan.value = true
   try {
