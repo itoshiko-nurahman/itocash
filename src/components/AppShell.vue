@@ -158,6 +158,7 @@ const desktopLinks = [
 .main-column {
   width: 100%;
   max-width: var(--container-max);
+  min-width: 0;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -171,6 +172,8 @@ const desktopLinks = [
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
   padding: 10px 16px;
   background: color-mix(in srgb, var(--bg-canvas) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -231,6 +234,7 @@ const desktopLinks = [
 
 .page-content {
   padding: 4px 16px 24px;
+  min-width: 0;
   flex: 1;
 }
 
@@ -246,13 +250,14 @@ const desktopLinks = [
   background: var(--bg-surface);
   border-top: 1px solid var(--border-subtle);
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   z-index: 30;
 }
 
 .bottom-tab {
   min-height: var(--tap-min);
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;

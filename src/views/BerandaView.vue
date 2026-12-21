@@ -120,6 +120,7 @@ const totalSaldo = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .hero-card {
@@ -132,6 +133,7 @@ const totalSaldo = computed(() =>
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -144,6 +146,7 @@ const totalSaldo = computed(() =>
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
 }
 
 .cashflow-pills {
@@ -164,17 +167,24 @@ const totalSaldo = computed(() =>
 
 .quick-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  min-width: 0;
 }
 
 .quick-tile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 12px 10px;
   min-height: 62px;
+  min-width: 0;
+  overflow: hidden;
   transition: border-color 0.15s ease;
+}
+
+.quick-tile :deep(svg) {
+  flex-shrink: 0;
 }
 
 .quick-tile:hover {
@@ -182,8 +192,8 @@ const totalSaldo = computed(() =>
 }
 
 .tile-icon {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   display: inline-flex;
   align-items: center;
@@ -206,6 +216,7 @@ const totalSaldo = computed(() =>
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
 }
 
 .tile-title {
@@ -219,6 +230,9 @@ const totalSaldo = computed(() =>
 .tile-sub {
   font-size: 11px;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .section-head {
@@ -248,7 +262,9 @@ const totalSaldo = computed(() =>
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   min-height: 54px;
+  min-width: 0;
   padding: 10px 0;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -261,27 +277,42 @@ const totalSaldo = computed(() =>
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wallet-left > div {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .wallet-swatch {
   width: 12px;
   height: 32px;
   border-radius: 6px;
+  flex-shrink: 0;
 }
 
 .wallet-name {
   font-weight: 600;
   font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wallet-type {
   font-size: 12px;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wallet-balance {
   font-weight: 700;
   font-size: 14px;
+  flex-shrink: 0;
 }
 
 .status-card {

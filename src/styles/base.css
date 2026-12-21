@@ -18,6 +18,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Jaring pengaman tambahan setelah akar penyebab overflow diperbaiki */
+body {
+  overflow-x: hidden;
+}
+
 button,
 input,
 select,
@@ -49,6 +54,7 @@ a {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 16px;
+  min-width: 0;
 }
 
 /* Pil semantik pemasukan / pengeluaran */
