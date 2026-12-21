@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   AlertTriangle,
   ChevronRight,
+  Cloud,
   Download,
   FileSpreadsheet,
+  RefreshCw,
   Sparkles,
   Tags,
   Upload,
 } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import { useSinkron } from '@/composables/useSinkron'
 import { useTheme } from '@/composables/useTheme'
 import { useToast } from '@/composables/useToast'
+import {
+  ambilKonfigurasiSinkron,
+  simpanKonfigurasiSinkron,
+  tesKoneksiSinkron,
+} from '@/services/sinkronService'
 import {
   KUNCI_EKSPOR_TERAKHIR,
   eksporSemuaDataJson,
@@ -157,6 +165,70 @@ function batalKonfirmasiGanti() {
   pendingJsonText.value = null
   pendingNamaFile.value = ''
 }
+
+// --- Sinkron Google Sheets (Tahap 2) ---
+const {
+  statusSinkron,
+  terakhirSinkron,
+  pesanGalatSinkron,
+  ringkasanKonfirmasi,
+  muatStatusAwal,
+  sinkronSekarang,
+  batalKonfirmasiGabung,
+} = useSinkron()
+
+const formSinkronUrl = ref('')
+const formSinkronToken = ref('')
+const sedangTesKoneksi = ref(false)
+const pesanSinkronOk = ref('')
+const errorSinkronLokal = ref('')
+
+onMounted(async () => {
+  const konf = await ambilKonfigurasiSinkron()
+  formSinkronUrl.value = konf.url
+  formSinkronToken.value = konf.token
+  await muatStatusAwal()
+})
+
+const labelSinkronTerakhir = computed(() => {
+  if (!terakhirSinkron.value) return 'Belum pernah sinkron'
+  const d = new Date(terakhirSinkron.value)
+  if (Number.isNaN(d.getTime())) return 'Belum pernah sinkron'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d)
+})
+
+async function handleTesKoneksi() {
+  pesanSinkronOk.value = ''
+  errorSinkronLokal.value = ''
+  sedangTesKoneksi.value = true
+  try {
+    await simpanKonfigurasiSinkron(formSinkronUrl.value, formSinkronToken.value)
+    await tesKoneksiSinkron(formSinkronUrl.value, formSinkronToken.value)
+    await muatStatusAwal()
+    pesanSinkronOk.value = 'Koneksi ke Google Sheets berhasil! Konfigurasi tersimpan di perangkat ini.'
+  } catch (err) {
+    errorSinkronLokal.value = err instanceof Error ? err.message : 'Tes koneksi gagal.'
+  } finally {
+    sedangTesKoneksi.value = false
+  }
+}
+
+async function handleSinkronSekarang(paksaGabung = false) {
+  pesanSinkronOk.value = ''
+  errorSinkronLokal.value = ''
+  await simpanKonfigurasiSinkron(formSinkronUrl.value, formSinkronToken.value)
+  const ok = await sinkronSekarang(paksaGabung)
+  if (ok) {
+    pesanSinkronOk.value = 'Sinkronisasi Google Sheets selesai.'
+    tampilkanToast('Sinkronisasi selesai.', 'info')
+  }
+}
 </script>
 
 <template>
@@ -203,6 +275,86 @@ function batalKonfirmasiGanti() {
         </div>
         <ChevronRight :size="18" class="muted" />
       </RouterLink>
+    </section>
+
+    <!-- Sinkron Google Sheets (Tahap 2) -->
+    <section class="card backup-card">
+      <div class="backup-head">
+        <div class="sync-head-row">
+          <h2 class="section-label" style="margin: 0">Sinkron Google Sheets</h2>
+          <span class="sync-badge" :class="`badge-${statusSinkron}`">
+            {{ statusSinkron === 'syncing' ? 'Menyinkron...' : statusSinkron === 'synced' ? 'Tersinkron' : statusSinkron === 'offline' ? 'Offline' : statusSinkron === 'error' ? 'Gagal' : 'Belum aktif' }}
+          </span>
+        </div>
+        <span class="backup-last">Terakhir: {{ labelSinkronTerakhir }}</span>
+      </div>
+
+      <div class="sync-fields">
+        <div class="field-group">
+          <label class="field-label" for="sync-url">URL Web App Apps Script</label>
+          <input
+            id="sync-url"
+            v-model="formSinkronUrl"
+            type="url"
+            placeholder="Tempel URL Web App berakhiran /exec"
+            class="input-ctrl"
+            autocomplete="off"
+          />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="sync-token">Token Rahasia</label>
+          <input
+            id="sync-token"
+            v-model="formSinkronToken"
+            type="password"
+            placeholder="Tempel token acak 32+ karakter"
+            class="input-ctrl"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <div class="export-grid">
+        <button
+          type="button"
+          class="action-btn btn-subtle tap-target"
+          :disabled="sedangTesKoneksi || statusSinkron === 'syncing'"
+          @click="handleTesKoneksi"
+        >
+          <Cloud :size="16" />
+          <span>{{ sedangTesKoneksi ? 'Menguji...' : 'Tes Koneksi' }}</span>
+        </button>
+        <button
+          type="button"
+          class="action-btn btn-accent tap-target"
+          :disabled="sedangTesKoneksi || statusSinkron === 'syncing'"
+          @click="handleSinkronSekarang(false)"
+        >
+          <RefreshCw :size="16" />
+          <span>{{ statusSinkron === 'syncing' ? 'Menyinkron...' : 'Sinkron Sekarang' }}</span>
+        </button>
+      </div>
+
+      <div v-if="ringkasanKonfirmasi" class="confirm-box" role="alertdialog" aria-label="Konfirmasi penggabungan awal">
+        <p class="confirm-text">
+          Perangkat lokal ({{ ringkasanKonfirmasi.totalLokal }} data) dan Google Sheet ({{ ringkasanKonfirmasi.totalJauh }} data)
+          sama-sama berisi. Penggabungan akan menarik <strong>{{ ringkasanKonfirmasi.akanTarikBaru }}</strong> baru,
+          memperbarui <strong>{{ ringkasanKonfirmasi.akanPerbaruiLokal }}</strong> lokal, dan mendorong
+          <strong>{{ ringkasanKonfirmasi.akanDorongKeJauh }}</strong> ke Sheet (updatedAt terbaru menang).
+        </p>
+        <div class="confirm-actions">
+          <button type="button" class="action-btn btn-subtle tap-target" @click="batalKonfirmasiGabung">Batal</button>
+          <button type="button" class="action-btn btn-accent tap-target" @click="handleSinkronSekarang(true)">Gabungkan Sekarang</button>
+        </div>
+      </div>
+
+      <p v-if="pesanSinkronOk" class="msg-ok" role="status">{{ pesanSinkronOk }}</p>
+      <p v-if="errorSinkronLokal || pesanGalatSinkron" class="msg-err" role="alert">
+        {{ errorSinkronLokal || pesanGalatSinkron }}
+      </p>
+      <p class="privacy-note">
+        URL dan token hanya disimpan lokal di perangkat ini, tidak ikut disinkronkan ke Sheet.
+      </p>
     </section>
 
     <!-- Cadangan, Ekspor & Impor -->
@@ -427,6 +579,76 @@ function batalKonfirmasiGanti() {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+.sync-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sync-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+.badge-synced {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+}
+
+.badge-syncing,
+.badge-idle {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.badge-offline,
+.badge-unconfigured {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.badge-error {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.sync-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.input-ctrl {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
 }
 
 .backup-head {

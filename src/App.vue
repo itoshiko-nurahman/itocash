@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { onMounted } from 'vue'
 import AppShell from '@/components/AppShell.vue'
 import TransaksiSheet from '@/components/TransaksiSheet.vue'
 import { usePwaUpdate } from '@/composables/usePwaUpdate'
+import { useSinkron } from '@/composables/useSinkron'
 import { useTheme } from '@/composables/useTheme'
 import { useToast } from '@/composables/useToast'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
@@ -11,6 +13,11 @@ useTheme()
 const { bukaTambah } = useTransaksiSheet()
 const { toastAktif, tutupToast } = useToast()
 const { perluPerbarui, terapkanPembaruan, tutupPemberitahuan } = usePwaUpdate()
+const { sinkronOtomatisRingan } = useSinkron()
+
+onMounted(() => {
+  void sinkronOtomatisRingan()
+})
 </script>
 
 <template>

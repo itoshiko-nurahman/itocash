@@ -13,9 +13,14 @@ import {
   Sun,
   Moon,
   Flame,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import { useSinkron } from '@/composables/useSinkron'
 import { useTheme } from '@/composables/useTheme'
 import { hitungStreakHarian } from '@/services/dompetService'
 import type { Transaksi } from '@/types/models'
@@ -23,6 +28,7 @@ import type { Transaksi } from '@/types/models'
 const route = useRoute()
 const router = useRouter()
 const { modeTema, toggleTema } = useTheme()
+const { statusSinkron } = useSinkron()
 
 const { data: transaksiAktif } = useLiveQuery<Transaksi[]>(
   () => db.transaksi.filter((t) => t.deletedAt === null).toArray(),
@@ -89,6 +95,29 @@ const desktopLinks = [
         </div>
 
         <div class="top-actions">
+          <RouterLink
+            v-if="statusSinkron !== 'unconfigured'"
+            to="/pengaturan"
+            class="sync-pill"
+            :class="`sync-${statusSinkron}`"
+            :title="
+              statusSinkron === 'syncing'
+                ? 'Sedang sinkron'
+                : statusSinkron === 'synced'
+                  ? 'Tersinkron'
+                  : statusSinkron === 'offline'
+                    ? 'Offline'
+                    : statusSinkron === 'error'
+                      ? 'Sinkron gagal'
+                      : 'Siap sinkron'
+            "
+            aria-label="Status sinkronisasi"
+          >
+            <RefreshCw v-if="statusSinkron === 'syncing'" :size="13" class="spin" />
+            <CloudOff v-else-if="statusSinkron === 'offline'" :size="13" />
+            <AlertCircle v-else-if="statusSinkron === 'error'" :size="13" />
+            <Cloud v-else :size="13" />
+          </RouterLink>
           <span class="streak-badge num-tabular" title="Streak mencatat harian">
             <Flame :size="15" />
             <span>{{ streakHarian }} hari</span>
@@ -216,6 +245,48 @@ const desktopLinks = [
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.sync-pill {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
+.sync-synced {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+}
+
+.sync-syncing,
+.sync-idle {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.sync-offline {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.sync-error {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.spin {
+  animation: itocash-spin 1s linear infinite;
+}
+
+@keyframes itocash-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .streak-badge {
