@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   ChevronRight,
+  HandCoins,
   Mail,
   PiggyBank,
   Wallet,
@@ -13,13 +14,22 @@ import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import { hitungRingkasanBulan, hitungSaldoDompet } from '@/services/dompetService'
+import { hitungRingkasanUtang } from '@/services/utangService'
 import {
   formatBulanTahun,
   formatRupiah,
   formatTanggalPendek,
   getCurrentMonthIso,
+  getTodayIso,
 } from '@/utils/format'
-import type { Dompet, Kategori, TargetTabungan, Transaksi } from '@/types/models'
+import type {
+  Dompet,
+  Kategori,
+  PembayaranUtang,
+  TargetTabungan,
+  Transaksi,
+  Utang,
+} from '@/types/models'
 
 const bulanIni = getCurrentMonthIso()
 const { bukaUbah } = useTransaksiSheet()
@@ -44,6 +54,20 @@ const { data: daftarTarget } = useLiveQuery<TargetTabungan[]>(
   [],
 )
 
+const { data: utangAktif } = useLiveQuery<Utang[]>(
+  () => db.utang.filter((u) => u.deletedAt === null).toArray(),
+  [],
+)
+
+const { data: pembayaranUtangAktif } = useLiveQuery<PembayaranUtang[]>(
+  () => db.pembayaranUtang.filter((p) => p.deletedAt === null).toArray(),
+  [],
+)
+
+const ringkasanUtang = computed(() =>
+  hitungRingkasanUtang(utangAktif.value, pembayaranUtangAktif.value, getTodayIso()),
+)
+
 const { data: jumlahDrafMenunggu } = useLiveQuery<number>(
   () =>
     db.draf
@@ -58,7 +82,7 @@ const kategoriMap = computed(() => new Map(daftarKategori.value.map((k) => [k.id
 const dompetDenganSaldo = computed(() =>
   daftarDompet.value.map((d) => ({
     dompet: d,
-    saldo: hitungSaldoDompet(d, transaksiAktif.value),
+    saldo: hitungSaldoDompet(d, transaksiAktif.value, utangAktif.value, pembayaranUtangAktif.value),
   })),
 )
 
@@ -152,6 +176,20 @@ function subjudulTransaksi(trx: Transaksi): string {
         <div class="tile-body">
           <span class="tile-title">Target Tabungan</span>
           <span class="tile-sub num-tabular">{{ daftarTarget.length }} target aktif</span>
+        </div>
+        <ChevronRight :size="18" class="muted" />
+      </RouterLink>
+
+      <RouterLink to="/hutang-piutang" class="card quick-tile quick-tile-lebar">
+        <div class="tile-icon tile-icon-utang">
+          <HandCoins :size="20" />
+        </div>
+        <div class="tile-body">
+          <span class="tile-title">Hutang Piutang</span>
+          <span class="tile-sub num-tabular">
+            Hutang {{ formatRupiah(ringkasanUtang.totalHutang) }} · Piutang
+            {{ formatRupiah(ringkasanUtang.totalPiutang) }}
+          </span>
         </div>
         <ChevronRight :size="18" class="muted" />
       </RouterLink>
@@ -359,6 +397,15 @@ function subjudulTransaksi(trx: Transaksi): string {
 .tile-icon-wallet {
   background: var(--accent-primary-soft);
   color: var(--accent-primary-text);
+}
+
+.quick-tile-lebar {
+  grid-column: 1 / -1;
+}
+
+.tile-icon-utang {
+  background: var(--danger-soft);
+  color: var(--danger-text);
 }
 
 .tile-icon-saving {

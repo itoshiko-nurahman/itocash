@@ -12,6 +12,7 @@ Tampilan terinspirasi Spendee, struktur fitur terinspirasi Ollo.
 - **Input cepat satu baris.** Ketik `ke cafe beli es teh 5k, nasi goreng 10, ada parkir` dan aplikasi memecahnya menjadi tiga transaksi, dengan parkir otomatis Rp2.000. Kata kunci, nominal bawaan, dan kategori bisa diatur sendiri.
 - **Kategori dua tingkat.** Ubah nama, ikon, kata kunci tebakan, tambah, dan arsipkan.
 - **Anggaran dan target tabungan.** Batas bulanan per kategori dan total, sisa aman per hari, peringatan saat mencapai 80% dan 100%. Target tabungan terpisah dari pengeluaran.
+- **Hutang dan piutang.** Catat uang yang kamu pinjam dan yang kamu pinjamkan, lengkap dengan jatuh tempo, cicilan bertahap, dan riwayat per orang. Tiap catatan bisa dipilih ikut mengubah saldo dompet atau dicatat terpisah, jadi statistik pengeluaran tidak tercampur.
 - **Statistik.** Donat per kategori beserta subkategori, grafik batang bulanan dan harian, tren 6 sampai 12 bulan, heatmap pengeluaran harian, dan selisih dibanding bulan lalu.
 - **Sinkron Google Sheets (opsional).** Sinkron dua arah antar perangkat. Jika konflik, catatan dengan `updatedAt` terbaru yang menang.
 - **Draf transaksi dari Gmail (opsional).** Membaca email notifikasi BPD DIY Syariah dan Bank Jago, lalu menampilkannya di layar **Periksa Draf** untuk kamu konfirmasi sebelum masuk ke riwayat.
@@ -78,7 +79,7 @@ Setiap push ke branch `main` menjalankan [`.github/workflows/deploy.yml`](.githu
 
 ```
 src/
-  views/        layar aplikasi (Beranda, Dompet, Riwayat, Statistik, Anggaran, Periksa Draf, dst.)
+  views/        layar aplikasi (Beranda, Dompet, Riwayat, Statistik, Anggaran, Hutang Piutang, Periksa Draf, dst.)
   components/   komponen UI bersama
   composables/  logika reaktif (sinkron, pembaruan PWA, dll.)
   services/     logika bisnis, tanpa UI (transaksi, anggaran, sinkron, parser draf, dll.)

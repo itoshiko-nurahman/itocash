@@ -6,10 +6,12 @@ import type {
   Dompet,
   DrafTransaksi,
   Kategori,
+  PembayaranUtang,
   PengaturanAplikasi,
   SetoranTabungan,
   TargetTabungan,
   Transaksi,
+  Utang,
 } from '@/types/models'
 
 export const KUNCI_SINKRON_URL = 'sinkron_url'
@@ -34,6 +36,8 @@ export interface DataSinkron {
   setoranTabungan: SetoranTabungan[]
   aturanInputCepat: AturanInputCepat[]
   draf: DrafTransaksi[]
+  utang: Utang[]
+  pembayaranUtang: PembayaranUtang[]
   pengaturan: PengaturanAplikasi[]
 }
 
@@ -71,6 +75,8 @@ const NAMA_TABEL_SYNC: (keyof DataSinkron)[] = [
   'setoranTabungan',
   'aturanInputCepat',
   'draf',
+  'utang',
+  'pembayaranUtang',
   'pengaturan',
 ]
 
@@ -84,6 +90,8 @@ export function buatDataSinkronKosong(): DataSinkron {
     setoranTabungan: [],
     aturanInputCepat: [],
     draf: [],
+    utang: [],
+    pembayaranUtang: [],
     pengaturan: [],
   }
 }
@@ -153,6 +161,8 @@ function hitungDataIntiPengguna(data: DataSinkron): number {
     data.anggaran.length +
     data.targetTabungan.length +
     data.setoranTabungan.length +
+    data.utang.length +
+    data.pembayaranUtang.length +
     data.draf.length
   )
 }
@@ -175,6 +185,8 @@ export function hitungRencanaSinkron(
     anggaran: HasilGabungTabel<Anggaran>
     targetTabungan: HasilGabungTabel<TargetTabungan>
     setoranTabungan: HasilGabungTabel<SetoranTabungan>
+    utang: HasilGabungTabel<Utang>
+    pembayaranUtang: HasilGabungTabel<PembayaranUtang>
     aturanInputCepat: HasilGabungTabel<AturanInputCepat>
     draf: HasilGabungTabel<DrafTransaksi>
     pengaturan: HasilGabungTabel<PengaturanAplikasi>
@@ -187,6 +199,8 @@ export function hitungRencanaSinkron(
     anggaran: gabungkanRekaman(lokal.anggaran, jauh.anggaran, 'id'),
     targetTabungan: gabungkanRekaman(lokal.targetTabungan, jauh.targetTabungan, 'id'),
     setoranTabungan: gabungkanRekaman(lokal.setoranTabungan, jauh.setoranTabungan, 'id'),
+    utang: gabungkanRekaman(lokal.utang, jauh.utang, 'id'),
+    pembayaranUtang: gabungkanRekaman(lokal.pembayaranUtang, jauh.pembayaranUtang, 'id'),
     aturanInputCepat: gabungkanRekaman(lokal.aturanInputCepat, jauh.aturanInputCepat, 'id'),
     draf: gabungkanRekaman(lokal.draf, jauh.draf, 'id'),
     pengaturan: gabungkanRekaman(
@@ -361,6 +375,8 @@ async function bacaSemuaDataLokal(dbInstance: ItoCashDB): Promise<DataSinkron> {
     setoranTabungan,
     aturanInputCepat,
     draf,
+    utang,
+    pembayaranUtang,
     pengaturan,
   ] = await Promise.all([
     dbInstance.dompet.toArray(),
@@ -371,6 +387,8 @@ async function bacaSemuaDataLokal(dbInstance: ItoCashDB): Promise<DataSinkron> {
     dbInstance.setoranTabungan.toArray(),
     dbInstance.aturanInputCepat.toArray(),
     dbInstance.draf.toArray(),
+    dbInstance.utang.toArray(),
+    dbInstance.pembayaranUtang.toArray(),
     dbInstance.pengaturan.toArray(),
   ])
 
@@ -383,6 +401,8 @@ async function bacaSemuaDataLokal(dbInstance: ItoCashDB): Promise<DataSinkron> {
     setoranTabungan,
     aturanInputCepat,
     draf,
+    utang,
+    pembayaranUtang,
     pengaturan: pengaturan.filter((p) => !KUNCI_PENGATURAN_LOKAL.has(p.kunci)),
   }
 }
@@ -397,6 +417,8 @@ function normalisasiDataJauh(raw?: Partial<DataSinkron>): DataSinkron {
     setoranTabungan: Array.isArray(raw?.setoranTabungan) ? raw.setoranTabungan : [],
     aturanInputCepat: Array.isArray(raw?.aturanInputCepat) ? raw.aturanInputCepat : [],
     draf: Array.isArray(raw?.draf) ? raw.draf : [],
+    utang: Array.isArray(raw?.utang) ? raw.utang : [],
+    pembayaranUtang: Array.isArray(raw?.pembayaranUtang) ? raw.pembayaranUtang : [],
     pengaturan: Array.isArray(raw?.pengaturan)
       ? raw.pengaturan.filter((p) => !KUNCI_PENGATURAN_LOKAL.has(p.kunci))
       : [],
@@ -474,6 +496,8 @@ export async function jalankanSinkron(options: {
     dbInstance.setoranTabungan,
     dbInstance.aturanInputCepat,
     dbInstance.draf,
+    dbInstance.utang,
+    dbInstance.pembayaranUtang,
     dbInstance.pengaturan,
   ]
 
@@ -496,6 +520,8 @@ export async function jalankanSinkron(options: {
     await terapkanKeTabel(dbInstance.setoranTabungan, perTabel.setoranTabungan)
     await terapkanKeTabel(dbInstance.aturanInputCepat, perTabel.aturanInputCepat)
     await terapkanKeTabel(dbInstance.draf, perTabel.draf)
+    await terapkanKeTabel(dbInstance.utang, perTabel.utang)
+    await terapkanKeTabel(dbInstance.pembayaranUtang, perTabel.pembayaranUtang)
 
     const masukPengaturan = [
       ...perTabel.pengaturan.dariJauhDitambah,
@@ -518,6 +544,8 @@ export async function jalankanSinkron(options: {
     setoranTabungan: perTabel.setoranTabungan.perluDorongKeJauh,
     aturanInputCepat: perTabel.aturanInputCepat.perluDorongKeJauh,
     draf: perTabel.draf.perluDorongKeJauh,
+    utang: perTabel.utang.perluDorongKeJauh,
+    pembayaranUtang: perTabel.pembayaranUtang.perluDorongKeJauh,
     pengaturan: perTabel.pengaturan.perluDorongKeJauh,
   }
 

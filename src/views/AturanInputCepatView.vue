@@ -22,7 +22,8 @@ const kategoriMap = computed(() => new Map(daftarKategori.value.map((k) => [k.id
 const modalOpen = ref(false)
 const editing = ref<AturanInputCepat | null>(null)
 const formKataKunci = ref('')
-const formNominal = ref('')
+// type="number" membuat Vue mengubah isi v-model jadi number, jadi ref bertipe string | number
+const formNominal = ref<string | number>('')
 const formKategoriId = ref('')
 const errorPesan = ref('')
 
@@ -46,8 +47,8 @@ function bukaUbah(item: AturanInputCepat) {
 
 async function handleSimpan() {
   errorPesan.value = ''
-  const nominalVal = formNominal.value.trim()
-    ? Number(formNominal.value.replace(/[^\d]/g, ''))
+  const nominalVal = String(formNominal.value).trim()
+    ? Number(String(formNominal.value).replace(/[^\d]/g, ''))
     : null
 
   try {

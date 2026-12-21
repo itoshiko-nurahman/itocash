@@ -5,10 +5,12 @@ import type {
   Dompet,
   DrafTransaksi,
   Kategori,
+  PembayaranUtang,
   PengaturanAplikasi,
   SetoranTabungan,
   TargetTabungan,
   Transaksi,
+  Utang,
 } from '@/types/models'
 
 export class ItoCashDB extends Dexie {
@@ -21,6 +23,8 @@ export class ItoCashDB extends Dexie {
   aturanInputCepat!: EntityTable<AturanInputCepat, 'id'>
   draf!: EntityTable<DrafTransaksi, 'id'>
   pengaturan!: EntityTable<PengaturanAplikasi, 'kunci'>
+  utang!: EntityTable<Utang, 'id'>
+  pembayaranUtang!: EntityTable<PembayaranUtang, 'id'>
 
   constructor(name = 'ItoCashDB') {
     super(name)
@@ -63,6 +67,12 @@ export class ItoCashDB extends Dexie {
             if (item.biayaAdmin === undefined) item.biayaAdmin = 0
           })
       })
+
+    // Versi 3: Tabel hutang piutang. Hanya menambah tabel baru, data lama tidak disentuh.
+    this.version(3).stores({
+      utang: 'id, jenis, nama, jatuhTempo, updatedAt, deletedAt',
+      pembayaranUtang: 'id, utangId, tanggal, updatedAt, deletedAt',
+    })
   }
 }
 

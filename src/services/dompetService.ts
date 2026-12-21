@@ -1,5 +1,6 @@
 import { db, type ItoCashDB } from '@/db/database'
-import type { Dompet, JenisDompet, Transaksi } from '@/types/models'
+import type { Dompet, JenisDompet, PembayaranUtang, Transaksi, Utang } from '@/types/models'
+import { selisihSaldoDariUtang } from '@/services/utangService'
 import { generateId, getTodayIso } from '@/utils/format'
 
 export interface DompetInput {
@@ -12,9 +13,15 @@ export interface DompetInput {
 
 /**
  * Menghitung saldo aktual satu dompet dari saldo awal + seluruh transaksi aktifnya.
+ * Catatan hutang piutang yang memilih "ikut ubah saldo" ikut dihitung lewat parameter opsional.
  * Saldo tidak pernah disimpan statis agar selalu konsisten.
  */
-export function hitungSaldoDompet(dompet: Dompet, transaksiAktif: Transaksi[]): number {
+export function hitungSaldoDompet(
+  dompet: Dompet,
+  transaksiAktif: Transaksi[],
+  utangAktif: Utang[] = [],
+  pembayaranUtangAktif: PembayaranUtang[] = [],
+): number {
   let saldo = Math.round(dompet.saldoAwal)
 
   for (const trx of transaksiAktif) {
@@ -33,6 +40,8 @@ export function hitungSaldoDompet(dompet: Dompet, transaksiAktif: Transaksi[]): 
       }
     }
   }
+
+  saldo += selisihSaldoDariUtang(dompet.id, utangAktif, pembayaranUtangAktif)
 
   return saldo
 }

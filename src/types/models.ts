@@ -108,6 +108,39 @@ export interface AturanInputCepat extends SyncMeta {
   aktif: boolean
 }
 
+export type JenisUtang = 'hutang' | 'piutang'
+
+/**
+ * Catatan hutang (uang yang kamu pinjam) atau piutang (uang yang orang lain pinjam darimu).
+ * Pembayaran dicatat terpisah di PembayaranUtang agar sisa selalu dihitung dari data.
+ */
+export interface Utang extends SyncMeta {
+  jenis: JenisUtang
+  /** Nama orang atau pihak lawan transaksi */
+  nama: string
+  /** Pokok pinjaman, bilangan bulat positif dalam Rupiah */
+  nominal: number
+  /** Format tanggal YYYY-MM-DD */
+  tanggal: string
+  /** Format tanggal YYYY-MM-DD atau null jika tanpa jatuh tempo */
+  jatuhTempo: string | null
+  catatan: string
+  /** Dompet tempat uang pinjaman masuk (hutang) atau keluar (piutang); null jika tidak dipakai */
+  dompetId: string | null
+  /** Jika true, pinjaman ikut mengubah saldo dompet; jika false hanya catatan */
+  pengaruhiSaldo: boolean
+}
+
+export interface PembayaranUtang extends SyncMeta {
+  utangId: string
+  /** Nominal pembayaran, bilangan bulat positif dalam Rupiah */
+  nominal: number
+  tanggal: string
+  catatan: string
+  dompetId: string | null
+  pengaruhiSaldo: boolean
+}
+
 export type StatusDraf = 'baru' | 'diterima' | 'ditolak' | 'gagal-parse'
 
 export type SumberBankGmail = 'bpd' | 'jago'

@@ -63,7 +63,8 @@ function warnaStatus(status: StatusAnggaran): string {
 const modalOpen = ref(false)
 const editTargetId = ref('')
 const editTargetNama = ref('')
-const formBatas = ref('')
+// type="number" membuat Vue mengubah isi v-model jadi number, jadi ref bertipe string | number
+const formBatas = ref<string | number>('')
 const errorPesan = ref('')
 
 function bukaModalBatas(kategoriId: string, nama: string, batasSaatIni: number) {
@@ -76,7 +77,8 @@ function bukaModalBatas(kategoriId: string, nama: string, batasSaatIni: number) 
 
 async function handleSimpanBatas() {
   errorPesan.value = ''
-  const angka = formBatas.value.trim() ? Number(formBatas.value.replace(/[^\d]/g, '')) : 0
+  const teksBatas = String(formBatas.value)
+  const angka = teksBatas.trim() ? Number(teksBatas.replace(/[^\d]/g, '')) : 0
   if (!Number.isFinite(angka) || angka < 0) {
     errorPesan.value = 'Masukkan nominal yang valid.'
     return

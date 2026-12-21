@@ -40,7 +40,8 @@ const jenis = ref<JenisTransaksi>('pengeluaran')
 const nominal = ref(0)
 const dompetId = ref('dompet-tunai')
 const dompetTujuanId = ref('')
-const biayaAdminText = ref('')
+// type="number" membuat Vue mengubah isi v-model jadi number, jadi ref bertipe string | number
+const biayaAdminText = ref<string | number>('')
 const indukKategoriId = ref<string | null>(null)
 const kategoriId = ref<string | null>(null)
 const tanggal = ref(getTodayIso())
@@ -160,8 +161,8 @@ watch(jenis, (baru) => {
 async function handleSimpan() {
   errorPesan.value = ''
   const biayaAdmin =
-    jenis.value === 'transfer' && biayaAdminText.value.trim() !== ''
-      ? Number(biayaAdminText.value.replace(/[^\d]/g, ''))
+    jenis.value === 'transfer' && String(biayaAdminText.value).trim() !== ''
+      ? Number(String(biayaAdminText.value).replace(/[^\d]/g, ''))
       : 0
 
   sedangMenyimpan.value = true

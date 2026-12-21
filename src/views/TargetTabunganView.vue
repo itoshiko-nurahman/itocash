@@ -35,7 +35,8 @@ const totalTerkumpul = computed(() =>
 const targetModalOpen = ref(false)
 const editingTarget = ref<TargetTabungan | null>(null)
 const formNama = ref('')
-const formNominal = ref('')
+// type="number" membuat Vue mengubah isi v-model jadi number, jadi ref bertipe string | number
+const formNominal = ref<string | number>('')
 const formTenggat = ref('')
 const formWarna = ref('#10C088')
 const targetError = ref('')
@@ -67,7 +68,7 @@ function bukaUbahTarget(target: TargetTabungan) {
 
 async function handleSimpanTarget() {
   targetError.value = ''
-  const nominal = Number(formNominal.value.replace(/[^\d]/g, '')) || 0
+  const nominal = Number(String(formNominal.value).replace(/[^\d]/g, '')) || 0
   try {
     const payload = {
       nama: formNama.value,
@@ -100,7 +101,7 @@ async function handleArsipTarget() {
 const setoranModalOpen = ref(false)
 const setoranTarget = ref<TargetTabungan | null>(null)
 const setoranJenis = ref<'setor' | 'tarik'>('setor')
-const setoranNominal = ref('')
+const setoranNominal = ref<string | number>('')
 const setoranTanggal = ref(getTodayIso())
 const setoranCatatan = ref('')
 const setoranError = ref('')
@@ -118,7 +119,7 @@ function bukaModalSetoran(target: TargetTabungan, jenis: 'setor' | 'tarik') {
 async function handleSimpanSetoran() {
   if (!setoranTarget.value) return
   setoranError.value = ''
-  const nominal = Number(setoranNominal.value.replace(/[^\d]/g, '')) || 0
+  const nominal = Number(String(setoranNominal.value).replace(/[^\d]/g, '')) || 0
   try {
     await catatSetoranTabungan({
       targetId: setoranTarget.value.id,

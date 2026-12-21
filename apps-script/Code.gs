@@ -98,6 +98,32 @@ var TABEL_KOLOM = {
     'updatedAt',
     'deletedAt',
   ],
+  utang: [
+    'id',
+    'jenis',
+    'nama',
+    'nominal',
+    'tanggal',
+    'jatuhTempo',
+    'catatan',
+    'dompetId',
+    'pengaruhiSaldo',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
+  ],
+  pembayaranUtang: [
+    'id',
+    'utangId',
+    'nominal',
+    'tanggal',
+    'catatan',
+    'dompetId',
+    'pengaruhiSaldo',
+    'createdAt',
+    'updatedAt',
+    'deletedAt',
+  ],
   draf: [
     'id',
     'jenis',
@@ -137,6 +163,7 @@ var KOLOM_BOOLEAN = {
   bawaan: true,
   selesai: true,
   aktif: true,
+  pengaruhiSaldo: true,
 };
 
 var KOLOM_JSON = {

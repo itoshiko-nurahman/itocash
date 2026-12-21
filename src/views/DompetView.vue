@@ -6,7 +6,7 @@ import { useLiveQuery } from '@/composables/useLiveQuery'
 import DompetFormModal from '@/components/DompetFormModal.vue'
 import { hitungSaldoDompet } from '@/services/dompetService'
 import { formatRupiah } from '@/utils/format'
-import type { Dompet, Transaksi } from '@/types/models'
+import type { Dompet, PembayaranUtang, Transaksi, Utang } from '@/types/models'
 
 const { data: daftarDompet } = useLiveQuery<Dompet[]>(
   () => db.dompet.filter((d) => d.deletedAt === null).sortBy('urutan'),
@@ -18,10 +18,20 @@ const { data: transaksiAktif } = useLiveQuery<Transaksi[]>(
   [],
 )
 
+const { data: utangAktif } = useLiveQuery<Utang[]>(
+  () => db.utang.filter((u) => u.deletedAt === null).toArray(),
+  [],
+)
+
+const { data: pembayaranUtangAktif } = useLiveQuery<PembayaranUtang[]>(
+  () => db.pembayaranUtang.filter((p) => p.deletedAt === null).toArray(),
+  [],
+)
+
 const dompetDenganSaldo = computed(() =>
   daftarDompet.value.map((d) => ({
     dompet: d,
-    saldo: hitungSaldoDompet(d, transaksiAktif.value),
+    saldo: hitungSaldoDompet(d, transaksiAktif.value, utangAktif.value, pembayaranUtangAktif.value),
   })),
 )
 

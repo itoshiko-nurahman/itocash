@@ -8,6 +8,7 @@ import PengaturanView from '@/views/PengaturanView.vue'
 import KategoriView from '@/views/KategoriView.vue'
 import AturanInputCepatView from '@/views/AturanInputCepatView.vue'
 import PeriksaDrafView from '@/views/PeriksaDrafView.vue'
+import UtangView from '@/views/UtangView.vue'
 
 // Menggunakan Hash History agar refresh halaman di GitHub Pages tidak pernah menghasilkan 404
 const router = createRouter({
@@ -29,6 +30,7 @@ const router = createRouter({
       component: TargetTabunganView,
       meta: { title: 'Target Tabungan' },
     },
+    { path: '/hutang-piutang', name: 'hutang-piutang', component: UtangView, meta: { title: 'Hutang Piutang' } },
     { path: '/pengaturan', name: 'pengaturan', component: PengaturanView, meta: { title: 'Pengaturan' } },
     { path: '/kategori', name: 'kategori', component: KategoriView, meta: { title: 'Kategori' } },
     {

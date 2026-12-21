@@ -6,10 +6,12 @@ import type {
   Dompet,
   DrafTransaksi,
   Kategori,
+  PembayaranUtang,
   PengaturanAplikasi,
   SetoranTabungan,
   TargetTabungan,
   Transaksi,
+  Utang,
 } from '@/types/models'
 import { formatRupiah } from '@/utils/format'
 
@@ -28,6 +30,8 @@ export interface DataCadanganTabel {
   setoranTabungan: SetoranTabungan[]
   aturanInputCepat: AturanInputCepat[]
   draf: DrafTransaksi[]
+  utang: Utang[]
+  pembayaranUtang: PembayaranUtang[]
   pengaturan: PengaturanAplikasi[]
 }
 
@@ -92,6 +96,8 @@ export async function eksporSemuaDataJson(
     setoranTabungan,
     aturanInputCepat,
     draf,
+    utang,
+    pembayaranUtang,
     pengaturan,
   ] = await Promise.all([
     dbInstance.dompet.toArray(),
@@ -102,6 +108,8 @@ export async function eksporSemuaDataJson(
     dbInstance.setoranTabungan.toArray(),
     dbInstance.aturanInputCepat.toArray(),
     dbInstance.draf.toArray(),
+    dbInstance.utang.toArray(),
+    dbInstance.pembayaranUtang.toArray(),
     dbInstance.pengaturan.toArray(),
   ])
 
@@ -118,6 +126,8 @@ export async function eksporSemuaDataJson(
       setoranTabungan,
       aturanInputCepat,
       draf,
+      utang,
+      pembayaranUtang,
       pengaturan,
     },
   }
@@ -183,6 +193,23 @@ export function validasiCadanganJson(rawText: string): BerkasCadanganJson {
     }
   }
 
+  // Tabel hutang piutang ditambahkan di versi aplikasi yang lebih baru. Cadangan lama tidak memilikinya.
+  for (const namaTabel of ['utang', 'pembayaranUtang'] as const) {
+    const baris = dataObj[namaTabel]
+    if (baris === undefined) {
+      dataObj[namaTabel] = []
+      continue
+    }
+    if (!Array.isArray(baris)) {
+      throw new Error(`Tabel "${namaTabel}" tidak valid di berkas cadangan.`)
+    }
+    for (const item of baris) {
+      if (!item || typeof item !== 'object' || typeof (item as { id?: unknown }).id !== 'string') {
+        throw new Error(`Ada baris rusak tanpa ID pada tabel "${namaTabel}".`)
+      }
+    }
+  }
+
   return parsed as BerkasCadanganJson
 }
 
@@ -212,6 +239,8 @@ export async function imporDataJson(
     dbInstance.setoranTabungan,
     dbInstance.aturanInputCepat,
     dbInstance.draf,
+    dbInstance.utang,
+    dbInstance.pembayaranUtang,
     dbInstance.pengaturan,
   ]
 
@@ -227,6 +256,8 @@ export async function imporDataJson(
       if (data.setoranTabungan.length) await dbInstance.setoranTabungan.bulkAdd(data.setoranTabungan)
       if (data.aturanInputCepat.length) await dbInstance.aturanInputCepat.bulkAdd(data.aturanInputCepat)
       if (data.draf.length) await dbInstance.draf.bulkAdd(data.draf)
+      if (data.utang.length) await dbInstance.utang.bulkAdd(data.utang)
+      if (data.pembayaranUtang.length) await dbInstance.pembayaranUtang.bulkAdd(data.pembayaranUtang)
       if (data.pengaturan.length) await dbInstance.pengaturan.bulkAdd(data.pengaturan)
 
       totalDiproses =
@@ -238,6 +269,8 @@ export async function imporDataJson(
         data.setoranTabungan.length +
         data.aturanInputCepat.length +
         data.draf.length +
+        data.utang.length +
+        data.pembayaranUtang.length +
         data.pengaturan.length
       ditambahkan = totalDiproses
       return
@@ -270,6 +303,8 @@ export async function imporDataJson(
     await mergeById(dbInstance.setoranTabungan, data.setoranTabungan)
     await mergeById(dbInstance.aturanInputCepat, data.aturanInputCepat)
     await mergeById(dbInstance.draf, data.draf)
+    await mergeById(dbInstance.utang, data.utang)
+    await mergeById(dbInstance.pembayaranUtang, data.pembayaranUtang)
 
     const pengaturanLama = await dbInstance.pengaturan.toArray()
     const pengaturanMap = new Map(pengaturanLama.map((p) => [p.kunci, p]))

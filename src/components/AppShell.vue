@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
+  HandCoins,
   Home,
   ReceiptText,
   Plus,
@@ -54,6 +55,7 @@ const desktopLinks = [
   { to: '/statistik', label: 'Statistik', icon: PieChart },
   { to: '/anggaran', label: 'Anggaran', icon: Target },
   { to: '/target-tabungan', label: 'Target Tabungan', icon: PiggyBank },
+  { to: '/hutang-piutang', label: 'Hutang Piutang', icon: HandCoins },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings },
 ]
 </script>
