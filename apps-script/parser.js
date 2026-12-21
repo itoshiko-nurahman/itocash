@@ -25,12 +25,13 @@ var KATA_PROMO = [
   'undian',
   'nikmati',
   'penawaran',
-  'spesial',
   'khusus untukmu',
   'jangan lewatkan',
   'bunga spesial',
-  'poin',
 ];
+
+/** Kata yang menandakan sebuah email kemungkinan transaksi (untuk menangkap pola subjek yang meleset) */
+var KATA_TRANSAKSI = ['transaksi', 'pembayaran', 'membayar', 'transfer', 'top up', 'top-up', 'menerima', 'dana masuk'];
 
 var BULAN_ID = {
   jan: 0,
@@ -75,7 +76,7 @@ function bersihkanTeksPrivasi(teks) {
   hasil = hasil.replace(/(?:\d[\s.-]*){8,}/g, '');
   hasil = hasil.replace(/(?:\*{2,}[\d*]{2,}|x{2,}[\dxX]{2,})/gi, '');
   hasil = hasil.replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
-  hasil = hasil.replace(/^[\s:,\-\/]+|[\s:,\-\/]+$/g, '');
+  hasil = hasil.replace(/^[\s:,\-\/=+@]+|[\s:,\-\/]+$/g, '');
   if (hasil.length > 80) {
     hasil = hasil.slice(0, 80).trim();
   }
@@ -181,7 +182,15 @@ function ekstrakEmailPengirim_(fromHeader) {
 
 function mengandungKataPromo_(subjekKecil) {
   for (var i = 0; i < KATA_PROMO.length; i++) {
-    if (subjekKecil.indexOf(KATA_PROMO[i]) !== -1) return true;
+    var pola = new RegExp('(^|[^a-z0-9])' + KATA_PROMO[i] + '([^a-z0-9]|$)');
+    if (pola.test(subjekKecil)) return true;
+  }
+  return false;
+}
+
+function mengandungKataTransaksi_(subjekKecil) {
+  for (var i = 0; i < KATA_TRANSAKSI.length; i++) {
+    if (subjekKecil.indexOf(KATA_TRANSAKSI[i]) !== -1) return true;
   }
   return false;
 }
@@ -240,6 +249,9 @@ function parseEmailBpd_(subjek, body, tanggalEmail) {
     sKecil.indexOf('notifikasi transfer') !== -1;
 
   if (!isQrpay && !isTopup && !isTransfer) {
+    if (mengandungKataTransaksi_(sKecil)) {
+      return buatGagalParse_('bpd', subjek, parseWaktuKeUtc_('', tanggalEmail));
+    }
     return null;
   }
 
@@ -414,6 +426,9 @@ function parseEmailJago_(subjek, body, tanggalEmail) {
     sKecil.indexOf('transfer ke') !== -1;
 
   if (!isMasuk && !isTopup && !isBayar && !isTransfer) {
+    if (mengandungKataTransaksi_(sKecil)) {
+      return buatGagalParse_('jago', subjek, parseWaktuKeUtc_('', tanggalEmail));
+    }
     return null;
   }
 
@@ -681,10 +696,62 @@ function pasangkanTransferInternal(daftarDraf) {
   return hasil;
 }
 
+
+/**
+ * Memasangkan draf baru dengan draf lama (hasil proses jam sebelumnya) yang masih berstatus "baru".
+ * Draf bentuk sheet: {id, jenis('pengeluaran'|'pemasukan'|'transfer'), nominal, tanggal, waktu(WIB), sumberBank, status, refId}.
+ * Kandidat baru bentuk parser: {sumber, jenis('keluar'|'masuk'|'transfer'), nominal, waktu(UTC ISO), refId, status}.
+ * Mengembalikan {pembaruan:[{id, dompetTujuanId, merchant}], sisa:[kandidat yang tidak berpasangan]}.
+ */
+function pasangkanDenganDrafLama(drafLama, kandidatBaru) {
+  var BATAS_MS = 10 * 60 * 1000;
+  var dipakai = {};
+  var pembaruan = [];
+  var sisa = [];
+  var lama = Array.isArray(drafLama) ? drafLama : [];
+  var baru = Array.isArray(kandidatBaru) ? kandidatBaru : [];
+
+  for (var i = 0; i < baru.length; i++) {
+    var k = baru[i];
+    var cocok = null;
+    if (k && k.status === 'baru' && (k.jenis === 'keluar' || k.jenis === 'masuk')) {
+      var jenisLawan = k.jenis === 'keluar' ? 'pemasukan' : 'pengeluaran';
+      var waktuK = new Date(k.waktu).getTime();
+      for (var j = 0; j < lama.length; j++) {
+        var d = lama[j];
+        if (dipakai[j] || !d || d.status !== 'baru' || d.deletedAt) continue;
+        if (d.jenis !== jenisLawan || d.sumberBank === k.sumber || d.nominal !== k.nominal) continue;
+        var waktuD = new Date(String(d.tanggal) + 'T' + String(d.waktu || '00:00') + ':00+07:00').getTime();
+        if (!isNaN(waktuK) && !isNaN(waktuD) && Math.abs(waktuK - waktuD) <= BATAS_MS) {
+          cocok = j;
+          break;
+        }
+      }
+    }
+    if (cocok === null) {
+      sisa.push(k);
+      continue;
+    }
+    dipakai[cocok] = true;
+    var asal = k.jenis === 'keluar' ? k.sumber : lama[cocok].sumberBank;
+    var tujuan = k.jenis === 'keluar' ? lama[cocok].sumberBank : k.sumber;
+    var labelBank = function (s) { return s === 'bpd' ? 'BPD DIY' : 'Bank Jago'; };
+    pembaruan.push({
+      id: lama[cocok].id,
+      dompetId: asal === 'bpd' ? 'dompet-bpd-diy' : 'dompet-jago',
+      dompetTujuanId: tujuan === 'bpd' ? 'dompet-bpd-diy' : 'dompet-jago',
+      merchant: 'Transfer ' + labelBank(asal) + ' ke ' + labelBank(tujuan),
+      biayaAdmin: k.jenis === 'keluar' ? k.biayaAdmin || 0 : lama[cocok].biayaAdmin || 0,
+    });
+  }
+  return { pembaruan: pembaruan, sisa: sisa };
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     parseEmailTransaksi: parseEmailTransaksi,
     pasangkanTransferInternal: pasangkanTransferInternal,
+    pasangkanDenganDrafLama: pasangkanDenganDrafLama,
     bersihkanTeksPrivasi: bersihkanTeksPrivasi,
     parseNominalRupiah: parseNominalRupiah,
   };

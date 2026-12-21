@@ -58,6 +58,17 @@ export function tebakDompetDraf(draf: DrafTransaksi, dompetAktif: Dompet[]): str
   return dompetAktif[0]?.id ?? null
 }
 
+/** Menebak dompet tujuan (transfer) dari ID bawaan atau kecocokan nama dompet; null bila tidak ketemu */
+export function tebakDompetTujuanDraf(draf: DrafTransaksi, dompetAktif: Dompet[]): string | null {
+  const id = draf.dompetTujuanId
+  if (!id) return null
+  if (dompetAktif.some((d) => d.id === id)) return id
+  const kunci = id.replace(/^dompet-/, '').replace(/-/g, ' ').toLowerCase()
+  const alias: Record<string, string> = { 'bpd diy': 'bpd', gopay: 'gopay', dana: 'dana', shopeepay: 'shopee', jago: 'jago' }
+  const cari = alias[kunci] ?? kunci
+  return dompetAktif.find((d) => d.nama.toLowerCase().includes(cari))?.id ?? null
+}
+
 /**
  * Menebak kategori draf berdasarkan aturanInputCepat dan kataKunci kategori aktif.
  * Flag `yakin` bernilai true hanya jika benar-benar cocok dengan aturan/kata kunci
@@ -292,6 +303,7 @@ export async function tarikDrafDariServer(opsi?: {
     }
 
     drafNormal.dompetId = tebakDompetDraf(drafNormal, dompetAktif)
+    drafNormal.dompetTujuanId = tebakDompetTujuanDraf(drafNormal, dompetAktif)
     if (drafNormal.jenis !== 'transfer' && !drafNormal.kategoriId) {
       drafNormal.kategoriId = tebakKategoriDraf(drafNormal, kategoriAktif, aturanAktif).kategoriId
     }

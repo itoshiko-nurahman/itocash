@@ -13,6 +13,7 @@
  */
 
 var MAX_BATCH_SIZE = 500;
+var MAX_PANJANG_TEKS = 500;
 
 /** Skema kolom setiap tab Spreadsheet (satu sheet per tabel IndexedDB) */
 var TABEL_KOLOM = {
@@ -142,6 +143,20 @@ var KOLOM_JSON = {
   kataKunci: true,
 };
 
+/** Kolom yang dipaksa berformat teks biasa (@) agar isi berawalan = + - @ tidak dibaca sebagai rumus */
+function kolomTeks_(namaKolom) {
+  return !KOLOM_ANGKA[namaKolom] && !KOLOM_BOOLEAN[namaKolom];
+}
+
+/** Menerapkan format teks pada kolom teks sebuah sheet (seluruh baris) */
+function terapkanFormatTeks_(sheet, kolom) {
+  for (var c = 0; c < kolom.length; c++) {
+    if (kolomTeks_(kolom[c])) {
+      sheet.getRange(1, c + 1, sheet.getMaxRows(), 1).setNumberFormat('@');
+    }
+  }
+}
+
 /** Pengaturan sensitif yang tidak boleh ikut disimpan ke Sheet */
 var KUNCI_PENGATURAN_LOKAL = {
   sinkron_url: true,
@@ -180,11 +195,13 @@ function ambilAtauBuatSheet_(ss, namaTabel) {
   var sheet = ss.getSheetByName(namaTabel);
   if (!sheet) {
     sheet = ss.insertSheet(namaTabel);
+    terapkanFormatTeks_(sheet, kolom);
     sheet.getRange(1, 1, 1, kolom.length).setValues([kolom]);
     sheet.setFrozenRows(1);
     return sheet;
   }
   if (sheet.getLastRow() === 0) {
+    terapkanFormatTeks_(sheet, kolom);
     sheet.getRange(1, 1, 1, kolom.length).setValues([kolom]);
     sheet.setFrozenRows(1);
   }
@@ -195,6 +212,12 @@ function serialisasiSel_(kolom, nilai) {
   if (nilai === null || nilai === undefined) return '';
   if (KOLOM_JSON[kolom]) return JSON.stringify(nilai);
   if (KOLOM_BOOLEAN[kolom]) return nilai ? 'true' : 'false';
+  if (typeof nilai === 'string') {
+    var teks = nilai.length > MAX_PANJANG_TEKS ? nilai.slice(0, MAX_PANJANG_TEKS) : nilai;
+    // Lapisan kedua: kolom bukan-angka berawalan karakter rumus diberi petik pelindung
+    if (!KOLOM_ANGKA[kolom] && /^[=+\-@]/.test(teks)) return "'" + teks;
+    return teks;
+  }
   return nilai;
 }
 
@@ -221,7 +244,9 @@ function deserialisasiSel_(kolom, nilai) {
   if (nilai instanceof Date) {
     return nilai.toISOString();
   }
-  return String(nilai);
+  var teksNilai = String(nilai);
+  if (/^'[=+\-@]/.test(teksNilai)) return teksNilai.slice(1);
+  return teksNilai;
 }
 
 function bacaSemuaBaris_(ss, namaTabel) {
@@ -566,7 +591,6 @@ function bacaEmail() {
     }
   }
 
-  var dipasangkan = pasangkanTransferInternal(kandidat);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -574,6 +598,29 @@ function bacaEmail() {
   var ditambahkan = 0;
   try {
     var drafLama = bacaSemuaBaris_(ss, 'draf');
+    // Pasangkan dengan draf dari proses sebelumnya (keluar dan masuk bisa terbaca beda jam)
+    var lintasProses = pasangkanDenganDrafLama(drafLama, kandidat);
+    var nowIsoPasang = new Date().toISOString();
+    var pembaruanLama = [];
+    for (var u = 0; u < lintasProses.pembaruan.length; u++) {
+      var pb = lintasProses.pembaruan[u];
+      for (var q = 0; q < drafLama.length; q++) {
+        if (drafLama[q].id === pb.id) {
+          var salinan = {};
+          for (var key in drafLama[q]) salinan[key] = drafLama[q][key];
+          salinan.jenis = 'transfer';
+          salinan.dompetId = pb.dompetId;
+          salinan.dompetTujuanId = pb.dompetTujuanId;
+          salinan.catatan = pb.merchant;
+          salinan.mentah = pb.merchant;
+          salinan.biayaAdmin = pb.biayaAdmin;
+          salinan.updatedAt = nowIsoPasang;
+          pembaruanLama.push(salinan);
+        }
+      }
+    }
+    if (pembaruanLama.length > 0) tulisGabungBaris_(ss, 'draf', pembaruanLama);
+    var dipasangkan = pasangkanTransferInternal(lintasProses.sisa);
     var transaksiLama = bacaSemuaBaris_(ss, 'transaksi');
     var refSudahAda = {};
 
@@ -649,4 +696,36 @@ function pasangTrigger() {
   }
   ScriptApp.newTrigger('bacaEmail').timeBased().everyHours(1).create();
   return { status: 'dipasang' };
+}
+
+/**
+ * Uji cepat keamanan rumus (jalankan manual di editor Apps Script).
+ * Menulis nilai berawalan = ke sheet sementara, membaca kembali, lalu menghapus sheet.
+ * Hasil ada di Execution log: harus "AMAN".
+ */
+function ujiRumusAman() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var nama = '_uji_rumus';
+  var lama = ss.getSheetByName(nama);
+  if (lama) ss.deleteSheet(lama);
+  var sheet = ss.insertSheet(nama);
+  terapkanFormatTeks_(sheet, TABEL_KOLOM.transaksi);
+  var kolomCatatan = TABEL_KOLOM.transaksi.indexOf('catatan') + 1;
+  var contoh = ['=1+1', '@SUM(A1)', '-5', '+62812', '=IMPORTXML("http://x","//a")', 'biasa'];
+  var hasil = [];
+  for (var i = 0; i < contoh.length; i++) {
+    sheet.getRange(i + 1, kolomCatatan).setValue(serialisasiSel_('catatan', contoh[i]));
+  }
+  var aman = true;
+  for (var j = 0; j < contoh.length; j++) {
+    var sel = sheet.getRange(j + 1, kolomCatatan);
+    var kembali = deserialisasiSel_('catatan', sel.getValue());
+    var adaRumus = sel.getFormula() !== '';
+    if (kembali !== contoh[j] || adaRumus) aman = false;
+    hasil.push(contoh[j] + ' => ' + kembali + (adaRumus ? ' [RUMUS!]' : ''));
+  }
+  ss.deleteSheet(sheet);
+  Logger.log(hasil.join('\n'));
+  Logger.log(aman ? 'AMAN' : 'TIDAK AMAN');
+  return aman;
 }

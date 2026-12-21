@@ -29,6 +29,11 @@ const parser = mod.exports as {
     petunjukDompetTujuan: string | null
     status: 'baru' | 'gagal-parse'
   } | null
+  pasangkanDenganDrafLama: (
+    lama: unknown[],
+    baru: unknown[],
+  ) => { pembaruan: Array<Record<string, unknown>>; sisa: unknown[] }
+  bersihkanTeksPrivasi: (t: string) => string
   pasangkanTransferInternal: <
     T extends {
       sumber: 'bpd' | 'jago'
@@ -232,6 +237,55 @@ describe('Parser Email Gmail (apps-script/parser.js)', () => {
     expect(serial).not.toContain('123456789012')
     expect(serial).not.toContain('4111-2222-3333-4444')
     expect(serial).not.toContain('Contoh Pemilik')
+  })
+})
+
+describe('Perbaikan review: promo, gagal-parse, pasangan lintas proses, teks aman', () => {
+  it('subjek transaksi tak dikenal dari bank menjadi gagal-parse, promo tetap diabaikan', () => {
+    const asing = parser.parseEmailTransaksi('mbanking@bpddiy.co.id', 'Info Transaksi Baru', 'isi', '2026-04-14T05:00:00Z')
+    expect(asing?.status).toBe('gagal-parse')
+    const promo = parser.parseEmailTransaksi('noreply@jago.com', 'Promo cashback transfer gratis', 'isi', '2026-04-14T05:00:00Z')
+    expect(promo).toBeNull()
+    const biasa = parser.parseEmailTransaksi('noreply@jago.com', 'Selamat datang di Jago', 'isi', '2026-04-14T05:00:00Z')
+    expect(biasa).toBeNull()
+  })
+
+  it('merchant bernama "Poin Kopi" tidak dibuang sebagai promo', () => {
+    const r = parser.parseEmailTransaksi(
+      'noreply@jago.com',
+      'Kamu telah membayar ke Poin Kopi',
+      'Jumlah: Rp 20.000\nTanggal: 14/04/2026 10:00:00',
+      '2026-04-14T03:00:00Z',
+    )
+    expect(r?.status).toBe('baru')
+    expect(r?.nominal).toBe(20000)
+  })
+
+  it('teks merchant berawalan karakter rumus dibersihkan', () => {
+    expect(parser.bersihkanTeksPrivasi('=HYPERLINK("http://x")')).not.toMatch(/^[=+\-@]/)
+    expect(parser.bersihkanTeksPrivasi('@SUM(A1)')).not.toMatch(/^[=+\-@]/)
+    expect(parser.bersihkanTeksPrivasi('+62 kopi')).not.toMatch(/^[=+\-@]/)
+  })
+
+  it('memasangkan email masuk dengan draf keluar dari proses sebelumnya', () => {
+    const lama = [
+      { id: 'draf-1', jenis: 'pengeluaran', nominal: 50000, tanggal: '2026-04-14', waktu: '10:00', sumberBank: 'bpd', status: 'baru', deletedAt: null, biayaAdmin: 2500 },
+    ]
+    const masuk = { sumber: 'jago', jenis: 'masuk', nominal: 50000, biayaAdmin: 0, merchant: 'Dana Masuk Jago', waktu: '2026-04-14T03:04:00.000Z', refId: 'jago-1', petunjukDompetTujuan: null, status: 'baru' }
+    const hasil = parser.pasangkanDenganDrafLama(lama, [masuk])
+    expect(hasil.sisa).toHaveLength(0)
+    expect(hasil.pembaruan[0]).toMatchObject({ id: 'draf-1', dompetId: 'dompet-bpd-diy', dompetTujuanId: 'dompet-jago', biayaAdmin: 2500 })
+  })
+
+  it('tidak memasangkan bila nominal beda atau selisih waktu lebih dari 10 menit', () => {
+    const lama = [
+      { id: 'draf-1', jenis: 'pengeluaran', nominal: 50000, tanggal: '2026-04-14', waktu: '10:00', sumberBank: 'bpd', status: 'baru', deletedAt: null },
+    ]
+    const jauh = { sumber: 'jago', jenis: 'masuk', nominal: 50000, biayaAdmin: 0, merchant: 'x', waktu: '2026-04-14T04:00:00.000Z', refId: 'jago-2', petunjukDompetTujuan: null, status: 'baru' }
+    const beda = { ...jauh, nominal: 49000, waktu: '2026-04-14T03:02:00.000Z', refId: 'jago-3' }
+    const hasil = parser.pasangkanDenganDrafLama(lama, [jauh, beda])
+    expect(hasil.pembaruan).toHaveLength(0)
+    expect(hasil.sisa).toHaveLength(2)
   })
 })
 
