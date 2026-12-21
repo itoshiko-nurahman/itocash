@@ -1,21 +1,169 @@
 <script setup lang="ts">
-import { ChevronRight, Sparkles, Tags } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import {
+  AlertTriangle,
+  ChevronRight,
+  Download,
+  FileSpreadsheet,
+  Sparkles,
+  Tags,
+  Upload,
+} from 'lucide-vue-next'
+import { db } from '@/db/database'
+import { useLiveQuery } from '@/composables/useLiveQuery'
 import { useTheme } from '@/composables/useTheme'
+import { useToast } from '@/composables/useToast'
+import {
+  KUNCI_EKSPOR_TERAKHIR,
+  eksporSemuaDataJson,
+  eksporTransaksiCsv,
+  hitungStatusPengingatCadangan,
+  imporDataJson,
+  unduhBerkas,
+  validasiCadanganJson,
+  type ModeImporJson,
+} from '@/services/eksporImporService'
+import { getTodayIso } from '@/utils/format'
 import type { ModeTema } from '@/types/models'
 
 const { modeTema, setTema } = useTheme()
+const { tampilkanToast } = useToast()
 
 const pilihanTema: { nilai: ModeTema; label: string }[] = [
   { nilai: 'system', label: 'Ikuti Sistem' },
   { nilai: 'light', label: 'Terang' },
   { nilai: 'dark', label: 'Gelap' },
 ]
+
+const { data: eksporTerakhir } = useLiveQuery<string | null>(async () => {
+  const row = await db.pengaturan.get(KUNCI_EKSPOR_TERAKHIR)
+  return row?.nilai ?? null
+}, null)
+
+const { data: jumlahTransaksi } = useLiveQuery<number>(
+  () => db.transaksi.filter((t) => t.deletedAt === null).count(),
+  0,
+)
+
+const statusCadangan = computed(() =>
+  hitungStatusPengingatCadangan(eksporTerakhir.value, jumlahTransaksi.value),
+)
+
+const labelEksporTerakhir = computed(() => {
+  if (!eksporTerakhir.value) return 'Belum pernah mencadangkan'
+  const d = new Date(eksporTerakhir.value)
+  if (Number.isNaN(d.getTime())) return 'Belum pernah mencadangkan'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(d)
+})
+
+const modeImpor = ref<ModeImporJson>('gabung')
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const pendingJsonText = ref<string | null>(null)
+const pendingNamaFile = ref('')
+const sedangProses = ref(false)
+const pesanImpor = ref('')
+const errorImpor = ref('')
+
+async function handleEksporJson() {
+  sedangProses.value = true
+  errorImpor.value = ''
+  pesanImpor.value = ''
+  try {
+    const { teks } = await eksporSemuaDataJson()
+    unduhBerkas(`itocash-cadangan-${getTodayIso()}.json`, teks, 'application/json;charset=utf-8')
+    tampilkanToast('Cadangan JSON berhasil diunduh.', 'info')
+  } catch (err) {
+    errorImpor.value = err instanceof Error ? err.message : 'Gagal mengekspor JSON.'
+  } finally {
+    sedangProses.value = false
+  }
+}
+
+async function handleEksporCsv() {
+  sedangProses.value = true
+  errorImpor.value = ''
+  pesanImpor.value = ''
+  try {
+    const csv = await eksporTransaksiCsv()
+    unduhBerkas(`itocash-transaksi-${getTodayIso()}.csv`, csv, 'text/csv;charset=utf-8')
+    tampilkanToast('Berkas transaksi CSV berhasil diunduh.', 'info')
+  } catch (err) {
+    errorImpor.value = err instanceof Error ? err.message : 'Gagal mengekspor CSV.'
+  } finally {
+    sedangProses.value = false
+  }
+}
+
+function bukaPemilihFile() {
+  errorImpor.value = ''
+  pesanImpor.value = ''
+  fileInputRef.value?.click()
+}
+
+async function handlePilihFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+
+  errorImpor.value = ''
+  pesanImpor.value = ''
+  pendingJsonText.value = null
+
+  try {
+    const text = await file.text()
+    // Validasi awal sebelum meminta konfirmasi / menyentuh DB
+    validasiCadanganJson(text)
+
+    if (modeImpor.value === 'ganti') {
+      pendingJsonText.value = text
+      pendingNamaFile.value = file.name
+      return
+    }
+
+    await jalankanImpor(text, 'gabung')
+  } catch (err) {
+    errorImpor.value = err instanceof Error ? err.message : 'Berkas cadangan tidak valid.'
+  }
+}
+
+async function jalankanImpor(text: string, mode: ModeImporJson) {
+  sedangProses.value = true
+  errorImpor.value = ''
+  pesanImpor.value = ''
+  try {
+    const hasil = await imporDataJson(text, mode)
+    pendingJsonText.value = null
+    pendingNamaFile.value = ''
+    pesanImpor.value =
+      mode === 'ganti'
+        ? `Berhasil mengganti seluruh data (${hasil.totalDiproses} catatan dipulihkan).`
+        : `Berhasil menggabungkan data (${hasil.ditambahkan} baru, ${hasil.diperbarui} diperbarui).`
+    tampilkanToast('Impor JSON selesai.', 'info')
+  } catch (err) {
+    errorImpor.value = err instanceof Error ? err.message : 'Gagal mengimpor berkas.'
+  } finally {
+    sedangProses.value = false
+  }
+}
+
+function batalKonfirmasiGanti() {
+  pendingJsonText.value = null
+  pendingNamaFile.value = ''
+}
 </script>
 
 <template>
   <div class="stack">
     <h1 class="page-title">Pengaturan</h1>
 
+    <!-- Pengaturan Tema -->
     <section class="card">
       <h2 class="section-label">Tampilan</h2>
       <div class="theme-group">
@@ -32,6 +180,7 @@ const pilihanTema: { nilai: ModeTema; label: string }[] = [
       </div>
     </section>
 
+    <!-- Menu Kelola Kategori & Aturan -->
     <section class="card menu-list">
       <RouterLink to="/kategori" class="menu-row">
         <div class="menu-left">
@@ -56,9 +205,120 @@ const pilihanTema: { nilai: ModeTema; label: string }[] = [
       </RouterLink>
     </section>
 
-    <section class="card">
-      <p class="muted" style="margin: 0; font-size: 13px">
-        Ekspor dan impor CSV & JSON akan dilengkapi pada Langkah 6.
+    <!-- Cadangan, Ekspor & Impor -->
+    <section class="card backup-card">
+      <div class="backup-head">
+        <h2 class="section-label" style="margin: 0">Cadangan & Ekspor Data</h2>
+        <span class="backup-last">Terakhir: {{ labelEksporTerakhir }}</span>
+      </div>
+
+      <div v-if="statusCadangan.perluPengingat" class="backup-reminder" role="status">
+        <AlertTriangle :size="16" class="reminder-icon" />
+        <span>
+          <template v-if="statusCadangan.hariSejakEkspor === null">
+            Kamu belum pernah mencadangkan data. Simpan berkas JSON secara berkala agar aman.
+          </template>
+          <template v-else>
+            Sudah {{ statusCadangan.hariSejakEkspor }} hari sejak cadangan terakhir. Sebaiknya
+            ekspor JSON sekarang.
+          </template>
+        </span>
+      </div>
+
+      <div class="export-grid">
+        <button
+          type="button"
+          class="action-btn btn-accent tap-target"
+          :disabled="sedangProses"
+          @click="handleEksporJson"
+        >
+          <Download :size="16" />
+          <span>Ekspor JSON</span>
+        </button>
+
+        <button
+          type="button"
+          class="action-btn btn-subtle tap-target"
+          :disabled="sedangProses"
+          @click="handleEksporCsv"
+        >
+          <FileSpreadsheet :size="16" />
+          <span>Ekspor CSV</span>
+        </button>
+      </div>
+
+      <div class="import-box">
+        <span class="import-title">Impor Cadangan JSON</span>
+
+        <div class="mode-toggle" role="radiogroup" aria-label="Mode impor JSON">
+          <button
+            type="button"
+            class="mode-btn"
+            :class="{ active: modeImpor === 'gabung' }"
+            @click="modeImpor = 'gabung'; batalKonfirmasiGanti()"
+          >
+            Gabungkan (terbaru menang)
+          </button>
+          <button
+            type="button"
+            class="mode-btn"
+            :class="{ active: modeImpor === 'ganti' }"
+            @click="modeImpor = 'ganti'"
+          >
+            Ganti semua data
+          </button>
+        </div>
+
+        <input
+          ref="fileInputRef"
+          type="file"
+          accept=".json,application/json"
+          class="sr-only"
+          aria-label="Pilih berkas cadangan JSON"
+          @change="handlePilihFile"
+        />
+
+        <button
+          type="button"
+          class="action-btn btn-outline tap-target"
+          :disabled="sedangProses"
+          @click="bukaPemilihFile"
+        >
+          <Upload :size="16" />
+          <span>Pilih Berkas JSON</span>
+        </button>
+
+        <!-- Konfirmasi eksplisit khusus mode Ganti Semua Data -->
+        <div v-if="pendingJsonText" class="confirm-box" role="alertdialog" aria-label="Konfirmasi ganti semua data">
+          <p class="confirm-text">
+            Mode <strong>Ganti semua data</strong> akan menghapus seluruh data saat ini di browser
+            dan menggantinya dengan isi <strong>{{ pendingNamaFile }}</strong>. Lanjutkan?
+          </p>
+          <div class="confirm-actions">
+            <button
+              type="button"
+              class="action-btn btn-subtle tap-target"
+              @click="batalKonfirmasiGanti"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              class="action-btn btn-danger tap-target"
+              :disabled="sedangProses"
+              @click="jalankanImpor(pendingJsonText, 'ganti')"
+            >
+              Ya, Ganti Semua
+            </button>
+          </div>
+        </div>
+
+        <p v-if="pesanImpor" class="msg-ok" role="status">{{ pesanImpor }}</p>
+        <p v-if="errorImpor" class="msg-err" role="alert">{{ errorImpor }}</p>
+      </div>
+
+      <p class="privacy-note">
+        Berkas JSON memuat seluruh catatan keuanganmu secara lengkap. Simpan di tempat pribadi.
       </p>
     </section>
   </div>
@@ -160,5 +420,184 @@ const pilihanTema: { nilai: ModeTema; label: string }[] = [
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.backup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.backup-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.backup-last {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.backup-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.reminder-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.export-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.action-btn {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+  font-weight: 700;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.btn-accent {
+  background: var(--accent-primary);
+  color: #ffffff;
+}
+
+.btn-accent:hover {
+  background: var(--accent-primary-hover);
+}
+
+.btn-subtle {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.btn-outline {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.import-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.import-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+}
+
+.mode-btn {
+  min-height: 38px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  line-height: 1.25;
+}
+
+.mode-btn.active {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+  border-color: var(--accent-primary);
+}
+
+.confirm-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--danger-text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.msg-ok {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.msg-err {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.privacy-note {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 </style>
