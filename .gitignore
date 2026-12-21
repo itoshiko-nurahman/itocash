@@ -1,0 +1,26 @@
+# Dependensi & hasil build
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+
+# Lingkungan & rahasia
+.env
+.env.*
+
+# Privasi: tangkapan layar email pribadi (jangan pernah unggah ke repo publik)
+contoh-email/
+
+# Editor & OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.log

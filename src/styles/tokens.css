@@ -1,0 +1,75 @@
+/* Token desain ItoCash: gaya visual Spendee + struktur layar Ollo */
+:root {
+  /* Permukaan & Latar */
+  --bg-canvas: #f4f6f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf1f5;
+  --border-subtle: #e2e8f0;
+
+  /* Teks */
+  --text-primary: #111827;
+  --text-secondary: #5b6675;
+  --text-inverse: #ffffff;
+
+  /* Warna Aksen & Semantik */
+  --accent-primary: #10c088;
+  --accent-primary-hover: #0da977;
+  --accent-primary-soft: #e6f9f2;
+  --accent-primary-text: #097a56;
+
+  --danger: #f25c5c;
+  --danger-soft: #fdecec;
+  --danger-text: #c83333;
+
+  --warning: #e89b1e;
+  --warning-soft: #fef5e6;
+  --warning-text: #9a6007;
+
+  --info: #1459d1;
+  --info-soft: #eaf1fd;
+
+  /* Tipografi */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Radius & Bayangan */
+  --radius-card: 16px;
+  --radius-control: 12px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --shadow-fab: 0 8px 20px rgba(16, 192, 136, 0.35);
+
+  /* Ukuran Layout */
+  --nav-bottom-height: 68px;
+  --tap-min: 44px;
+  --container-max: 480px;
+}
+
+:root[data-theme='dark'] {
+  --bg-canvas: #0f1419;
+  --bg-surface: #182026;
+  --bg-subtle: #222c35;
+  --border-subtle: #2b3742;
+
+  --text-primary: #f3f6f8;
+  --text-secondary: #9aa8b6;
+  --text-inverse: #0f1419;
+
+  --accent-primary: #18d196;
+  --accent-primary-hover: #2be0a6;
+  --accent-primary-soft: #11352b;
+  --accent-primary-text: #6ee7bf;
+
+  --danger: #ff7373;
+  --danger-soft: #3a1e22;
+  --danger-text: #ff9c9c;
+
+  --warning: #f5b442;
+  --warning-soft: #3a2d15;
+  --warning-text: #fbd38d;
+
+  --info: #4d8bff;
+  --info-soft: #172a4a;
+
+  --shadow-card: none;
+  --shadow-fab: 0 8px 20px rgba(0, 0, 0, 0.45);
+}

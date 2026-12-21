@@ -1,0 +1,136 @@
+/**
+ * Metadata sinkronisasi dan soft-delete pada setiap entitas utama.
+ * Disiapkan sejak Tahap 1 untuk mendukung sinkronisasi Google Sheets (Tahap 2)
+ * serta audit perubahan data secara offline-first.
+ */
+export interface SyncMeta {
+  /** UUID unik entitas */
+  id: string
+  /** Waktu pembuatan dalam format ISO-8601 */
+  createdAt: string
+  /** Waktu pembaruan terakhir dalam format ISO-8601 */
+  updatedAt: string
+  /** Soft-delete timestamp (null berarti aktif) */
+  deletedAt: string | null
+}
+
+export type JenisDompet = 'tunai' | 'bank' | 'ewallet' | 'lainnya'
+
+export interface Dompet extends SyncMeta {
+  nama: string
+  jenis: JenisDompet
+  saldoAwal: number
+  ikon: string
+  warna: string
+  /** Dompet Tunai bersifat permanen dan tidak bisa dihapus */
+  permanen: boolean
+  urutan: number
+}
+
+export type JenisKategori = 'pengeluaran' | 'pemasukan'
+
+export interface Kategori extends SyncMeta {
+  nama: string
+  jenis: JenisKategori
+  /** Null jika kategori induk; berisi ID kategori induk jika subkategori */
+  indukId: string | null
+  ikon: string
+  warna: string
+  urutan: number
+  bawaan: boolean
+}
+
+export type JenisTransaksi = 'pengeluaran' | 'pemasukan' | 'transfer'
+
+/** Sumber pencatatan transaksi (disiapkan untuk parser email Gmail Tahap 3) */
+export type SumberTransaksi = 'manual' | 'input-cepat' | 'impor' | 'email'
+
+export interface Transaksi extends SyncMeta {
+  jenis: JenisTransaksi
+  /** Nominal selalu bilangan bulat positif dalam Rupiah */
+  nominal: number
+  /** Format tanggal YYYY-MM-DD (zona waktu lokal) */
+  tanggal: string
+  /** Format waktu opsional HH:mm */
+  waktu?: string
+  dompetId: string
+  /** Hanya terisi jika jenis === 'transfer' */
+  dompetTujuanId: string | null
+  /** Null jika jenis === 'transfer' */
+  kategoriId: string | null
+  catatan: string
+  sumber: SumberTransaksi
+  /** Referensi eksternal (mis. ID pesan Gmail pada Tahap 3 atau ID referensi impor) */
+  refId: string | null
+  /** ID pengelompokan untuk menautkan transaksi transfer dengan transaksi Biaya Admin terkait */
+  transferGroupId: string | null
+}
+
+export interface Anggaran extends SyncMeta {
+  /** Merujuk ke kategori induk (indukId === null) */
+  kategoriId: string
+  /** Format bulan YYYY-MM */
+  bulan: string
+  batas: number
+}
+
+export interface TargetTabungan extends SyncMeta {
+  nama: string
+  targetNominal: number
+  terkumpul: number
+  /** Format tenggat YYYY-MM-DD atau null jika tanpa tenggat */
+  tenggat: string | null
+  dompetId: string | null
+  ikon: string
+  warna: string
+  selesai: boolean
+}
+
+export interface SetoranTabungan extends SyncMeta {
+  targetId: string
+  nominal: number
+  tanggal: string
+  dompetId: string | null
+  catatan: string
+}
+
+export interface AturanInputCepat extends SyncMeta {
+  /** Kata kunci pemicu (huruf kecil), mis. "parkir", "cafe" */
+  kataKunci: string
+  /** Nominal otomatis jika tidak ditulis pengguna (mis. 2000 untuk "parkir"), atau null */
+  nominalDefault: number | null
+  /** Kategori tebakan otomatis */
+  kategoriId: string | null
+  /** Opsional: dompet default khusus kata kunci tertentu */
+  dompetId: string | null
+  aktif: boolean
+}
+
+export type StatusDraf = 'menunggu' | 'disetujui' | 'ditolak'
+
+/**
+ * Entitas Draf untuk menampung hasil parsing input cepat maupun
+ * antrean transaksi dari parser email Gmail (Tahap 3) sebelum dikonfirmasi.
+ */
+export interface DrafTransaksi extends SyncMeta {
+  jenis: JenisTransaksi
+  nominal: number
+  tanggal: string
+  dompetId: string | null
+  dompetTujuanId: string | null
+  kategoriId: string | null
+  catatan: string
+  sumber: SumberTransaksi
+  refId: string | null
+  /** Teks mentah asal (mis. potongan kalimat input cepat atau subjek email) */
+  mentah: string
+  status: StatusDraf
+}
+
+export interface PengaturanAplikasi {
+  kunci: string
+  nilai: string
+  updatedAt: string
+}
+
+export type ModeTema = 'light' | 'dark' | 'system'
