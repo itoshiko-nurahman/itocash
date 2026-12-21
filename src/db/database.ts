@@ -38,6 +38,31 @@ export class ItoCashDB extends Dexie {
       draf: 'id, status, sumber, refId, tanggal, updatedAt, deletedAt',
       pengaturan: 'kunci, updatedAt',
     })
+
+    // Versi 2 (Tahap 3): Migrasi non-destruktif untuk status draf (baru/diterima/ditolak/gagal-parse) & indeks sumberBank
+    this.version(2)
+      .stores({
+        dompet: 'id, jenis, permanen, urutan, updatedAt, deletedAt',
+        kategori: 'id, jenis, indukId, urutan, updatedAt, deletedAt',
+        transaksi:
+          'id, jenis, tanggal, dompetId, dompetTujuanId, kategoriId, sumber, refId, transferGroupId, updatedAt, deletedAt',
+        anggaran: 'id, [kategoriId+bulan], kategoriId, bulan, updatedAt, deletedAt',
+        targetTabungan: 'id, tenggat, selesai, updatedAt, deletedAt',
+        setoranTabungan: 'id, targetId, tanggal, updatedAt, deletedAt',
+        aturanInputCepat: 'id, kataKunci, aktif, updatedAt, deletedAt',
+        draf: 'id, status, sumber, sumberBank, refId, tanggal, updatedAt, deletedAt',
+        pengaturan: 'kunci, updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('draf')
+          .toCollection()
+          .modify((item: { status?: string; biayaAdmin?: number }) => {
+            if (item.status === 'menunggu') item.status = 'baru'
+            else if (item.status === 'disetujui') item.status = 'diterima'
+            if (item.biayaAdmin === undefined) item.biayaAdmin = 0
+          })
+      })
   }
 }
 

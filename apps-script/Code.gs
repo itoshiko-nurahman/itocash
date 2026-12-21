@@ -400,5 +400,253 @@ function doPost(e) {
     }
   }
 
+  if (action === 'pullDraf') {
+    var drafBaruDariEmail = 0;
+    if (body.bacaEmailDulu === true) {
+      try {
+        var hasilBaca = bacaEmail();
+        drafBaruDariEmail = hasilBaca && hasilBaca.ditambahkan ? hasilBaca.ditambahkan : 0;
+      } catch (err) {
+        return responJson_({
+          ok: false,
+          error:
+            'Izin Gmail belum aktif atau gagal membaca email. Jalankan fungsi bacaEmail sekali di editor Apps Script.',
+        });
+      }
+    }
+
+    var semuaDraf = bacaSemuaBaris_(ss, 'draf');
+    var filterStatus = typeof body.status === 'string' ? body.status : '';
+    var daftar = [];
+    for (var d = 0; d < semuaDraf.length; d++) {
+      var itemDraf = semuaDraf[d];
+      if (itemDraf.deletedAt) continue;
+      if (filterStatus && itemDraf.status !== filterStatus) continue;
+      daftar.push(itemDraf);
+    }
+
+    return responJson_({
+      ok: true,
+      serverTime: new Date().toISOString(),
+      drafBaruDariEmail: drafBaruDariEmail,
+      draf: daftar,
+    });
+  }
+
+  if (action === 'tandaiDraf') {
+    var targetId = body.id ? String(body.id) : '';
+    var targetRefId = body.refId ? String(body.refId) : '';
+    var statusBaru = body.status ? String(body.status) : '';
+
+    if (
+      statusBaru !== 'baru' &&
+      statusBaru !== 'diterima' &&
+      statusBaru !== 'ditolak' &&
+      statusBaru !== 'gagal-parse'
+    ) {
+      return responJson_({ ok: false, error: 'Status draf tidak valid.' });
+    }
+
+    if (!targetId && !targetRefId) {
+      return responJson_({ ok: false, error: 'ID atau refId draf wajib diisi.' });
+    }
+
+    var lockDraf = LockService.getScriptLock();
+    if (!lockDraf.tryLock(25000)) {
+      return responJson_({
+        ok: false,
+        error: 'Server sedang sibuk. Coba lagi sebentar.',
+      });
+    }
+
+    try {
+      var diubah = perbaruiStatusDraf_(ss, targetId, targetRefId, statusBaru);
+      return responJson_({
+        ok: true,
+        serverTime: new Date().toISOString(),
+        diperbarui: diubah,
+      });
+    } finally {
+      lockDraf.releaseLock();
+    }
+  }
+
   return responJson_({ ok: false, error: 'Aksi tidak dikenal' });
+}
+
+/* ============================================================================
+ * TAHAP 3: Pembaca Email Gmail (BPD DIY Syariah & Bank Jago)
+ * Memerlukan berkas parser.js berada di proyek Apps Script yang sama.
+ * ============================================================================ */
+
+var LABEL_DIPROSES = 'ItoCash/diproses';
+var QUERY_GMAIL_ITOCASH =
+  'from:(mbanking@bpddiy.co.id OR noreply@jago.com) newer_than:3d -label:"ItoCash/diproses"';
+
+/** Mengonversi ISO UTC ke tanggal (YYYY-MM-DD) dan jam (HH:mm) WIB (UTC+7) */
+function utcIsoKeWib_(isoUtc) {
+  var d = new Date(isoUtc);
+  if (isNaN(d.getTime())) d = new Date();
+  var wib = new Date(d.getTime() + 7 * 60 * 60 * 1000);
+  var y = wib.getUTCFullYear();
+  var mo = ('0' + (wib.getUTCMonth() + 1)).slice(-2);
+  var da = ('0' + wib.getUTCDate()).slice(-2);
+  var hh = ('0' + wib.getUTCHours()).slice(-2);
+  var mm = ('0' + wib.getUTCMinutes()).slice(-2);
+  return {
+    tanggal: y + '-' + mo + '-' + da,
+    waktu: hh + ':' + mm,
+  };
+}
+
+function petakanJenisParser_(jenisParser) {
+  if (jenisParser === 'masuk') return 'pemasukan';
+  if (jenisParser === 'transfer') return 'transfer';
+  return 'pengeluaran';
+}
+
+function perbaruiStatusDraf_(ss, id, refId, statusBaru) {
+  var sheet = ambilAtauBuatSheet_(ss, 'draf');
+  var kolom = TABEL_KOLOM.draf;
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return 0;
+
+  var idxId = kolom.indexOf('id');
+  var idxRef = kolom.indexOf('refId');
+  var idxStatus = kolom.indexOf('status');
+  var idxUpdated = kolom.indexOf('updatedAt');
+
+  var values = sheet.getRange(2, 1, lastRow - 1, kolom.length).getValues();
+  var nowIso = new Date().toISOString();
+  var jumlahDiubah = 0;
+
+  for (var i = 0; i < values.length; i++) {
+    var matchId = id && String(values[i][idxId]) === id;
+    var matchRef = refId && String(values[i][idxRef]) === refId;
+    if (matchId || matchRef) {
+      sheet.getRange(i + 2, idxStatus + 1).setValue(statusBaru);
+      sheet.getRange(i + 2, idxUpdated + 1).setValue(nowIso);
+      jumlahDiubah++;
+    }
+  }
+
+  return jumlahDiubah;
+}
+
+/**
+ * Membaca email notifikasi transaksi dari BPD DIY Syariah & Bank Jago (maks 3 hari terakhir),
+ * memparse dengan parser.js, memasangkan transfer internal, lalu menyimpan draf ke sheet "draf".
+ * Email yang sudah diproses diberi label "ItoCash/diproses".
+ */
+function bacaEmail() {
+  var label = GmailApp.getUserLabelByName(LABEL_DIPROSES);
+  if (!label) {
+    label = GmailApp.createLabel(LABEL_DIPROSES);
+  }
+
+  var threads = GmailApp.search(QUERY_GMAIL_ITOCASH, 0, 50);
+  if (!threads || threads.length === 0) {
+    return { diproses: 0, ditambahkan: 0 };
+  }
+
+  var kandidat = [];
+  for (var t = 0; t < threads.length; t++) {
+    var messages = threads[t].getMessages();
+    for (var m = 0; m < messages.length; m++) {
+      var msg = messages[m];
+      var hasil = parseEmailTransaksi(
+        msg.getFrom(),
+        msg.getSubject(),
+        msg.getPlainBody(),
+        msg.getDate()
+      );
+      if (hasil) {
+        kandidat.push(hasil);
+      }
+    }
+  }
+
+  var dipasangkan = pasangkanTransferInternal(kandidat);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+
+  var ditambahkan = 0;
+  try {
+    var drafLama = bacaSemuaBaris_(ss, 'draf');
+    var transaksiLama = bacaSemuaBaris_(ss, 'transaksi');
+    var refSudahAda = {};
+
+    for (var i = 0; i < drafLama.length; i++) {
+      if (drafLama[i].refId) refSudahAda[String(drafLama[i].refId)] = true;
+    }
+    for (var j = 0; j < transaksiLama.length; j++) {
+      if (transaksiLama[j].refId && !transaksiLama[j].deletedAt) {
+        refSudahAda[String(transaksiLama[j].refId)] = true;
+      }
+    }
+
+    var barisUntukSimpan = [];
+    var nowIso = new Date().toISOString();
+
+    for (var k = 0; k < dipasangkan.length; k++) {
+      var item = dipasangkan[k];
+      if (!item || !item.refId) continue;
+      if (refSudahAda[String(item.refId)]) continue;
+
+      var wib = utcIsoKeWib_(item.waktu);
+      var dompetAsal = item.sumber === 'bpd' ? 'dompet-bpd-diy' : 'dompet-jago';
+
+      barisUntukSimpan.push({
+        id: 'draf-' + Utilities.getUuid(),
+        jenis: petakanJenisParser_(item.jenis),
+        nominal: item.nominal || 0,
+        biayaAdmin: item.biayaAdmin || 0,
+        tanggal: wib.tanggal,
+        waktu: wib.waktu,
+        dompetId: dompetAsal,
+        dompetTujuanId: item.petunjukDompetTujuan || null,
+        kategoriId: null,
+        catatan: item.merchant || '',
+        sumber: 'gmail',
+        sumberBank: item.sumber,
+        refId: item.refId,
+        mentah: item.merchant || '',
+        status: item.status || 'baru',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        deletedAt: null,
+      });
+
+      refSudahAda[String(item.refId)] = true;
+    }
+
+    if (barisUntukSimpan.length > 0) {
+      var res = tulisGabungBaris_(ss, 'draf', barisUntukSimpan);
+      ditambahkan = res.ditambahkan;
+    }
+  } finally {
+    lock.releaseLock();
+  }
+
+  for (var x = 0; x < threads.length; x++) {
+    threads[x].addLabel(label);
+  }
+
+  return { diproses: threads.length, ditambahkan: ditambahkan };
+}
+
+/**
+ * Memasang pemicu otomatis tiap 1 jam untuk fungsi bacaEmail.
+ * Aman dijalankan berulang kali (idempoten).
+ */
+function pasangTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'bacaEmail') {
+      return { status: 'sudah-ada' };
+    }
+  }
+  ScriptApp.newTrigger('bacaEmail').timeBased().everyHours(1).create();
+  return { status: 'dipasang' };
 }

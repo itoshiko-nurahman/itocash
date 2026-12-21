@@ -51,3 +51,35 @@ Panduan langkah demi langkah untuk menghubungkan ItoCash dengan Google Sheets mi
   1. Buka **Project Settings → Script Properties** di Apps Script, ubah nilai `TOKEN` ke string acak baru, lalu simpan.
   2. Perbarui token yang sama di menu **Pengaturan → Sinkron Google Sheets** di setiap perangkatmu.
   3. Token lama langsung ditolak secara otomatis.
+
+## Bagian 2: Aktifkan Pembaca Email Gmail (Tahap 3)
+
+Tahap 3 membaca email notifikasi transaksi **hanya dari dua pengirim**:
+- `mbanking@bpddiy.co.id` (BPD DIY Syariah: QRPAY termasuk tip, Transfer BPD DIY, Transfer BI Fast, Pembelian/Top Up DANA & GO-PAY)
+- `noreply@jago.com` (Bank Jago: Transaksi via GoPay, Membayar ke merchant, Menerima uang, Transfer & Top Up e-Wallet)
+
+Email promo diabaikan secara otomatis, dan parser **tidak pernah menyimpan nomor rekening, nomor kartu/PAN, nama pemilik rekening, maupun isi email mentah** ke Spreadsheet.
+
+### 1. Tambahkan Berkas `parser.js` ke Proyek Apps Script
+1. Buka kembali editor Apps Script dari Spreadsheet **ItoCash Data** (**Extensions → Apps Script**).
+2. Perbarui isi `Code.gs` dengan versi terbaru dari `apps-script/Code.gs` di repositori ini.
+3. Klik tombol **+** di samping tulisan **Files** → pilih **Script** → beri nama `parser` (akan tersimpan sebagai `parser.gs`).
+4. Salin seluruh isi berkas `apps-script/parser.js` dari repositori ini lalu tempel ke `parser.gs` tersebut, kemudian tekan **Save** (`Ctrl+S`).
+
+### 2. Deploy Versi Baru Web App
+1. Klik **Deploy → Manage deployments** → klik ikon pensil (**Edit**) pada deployment yang sudah ada.
+2. Pada dropdown **Version**, pilih **New version** lalu klik **Deploy** (agar URL Web App tetap sama dan tidak perlu diganti di aplikasi).
+
+### 3. Berikan Izin Gmail & Uji `bacaEmail` Sekali
+1. Di toolbar atas editor Apps Script, pilih fungsi **`bacaEmail`** dari dropdown fungsi lalu klik **Run**.
+2. Muncul dialog izin baru untuk membaca & memberi label Gmail (`ItoCash/diproses`). Pilih akun Google-mu → **Advanced → Go to ... (unsafe) → Allow**.
+3. Setelah selesai, periksa tab `draf` di Spreadsheet: email transaksi dalam 3 hari terakhir (jika ada) akan masuk sebagai draf dan thread Gmail-nya otomatis diberi label `ItoCash/diproses`.
+
+### 4. Pasang Pemicu Otomatis Tiap Jam (`pasangTrigger`)
+1. Di toolbar atas editor Apps Script, pilih fungsi **`pasangTrigger`** lalu klik **Run** sekali.
+2. Pemicu otomatis tiap 1 jam untuk `bacaEmail` akan aktif (aman dijalankan ulang, tidak membuat pemicu ganda).
+3. Di aplikasi **ItoCash**, buka **Pengaturan → Periksa Draf Gmail** (atau banner notifikasi di Beranda) lalu ketuk **Ambil dari Gmail** kapan pun ingin memeriksa draf terbaru secara langsung.
+
+### 5. Cara Mencabut Izin atau Mematikan Pembaca Email
+- Untuk mematikan pembacaan otomatis sementara: buka menu **Triggers** (ikon jam di kiri editor Apps Script) dan hapus pemicu `bacaEmail`.
+- Untuk mencabut akses Gmail & Sheets sepenuhnya: buka pengaturan **Keamanan Akun Google** (Google Account → Security → Third-party apps & services / Akses aplikasi) lalu cabut akses proyek Apps Script **ItoCash Data**.

@@ -6,6 +6,7 @@ import {
   Cloud,
   Download,
   FileSpreadsheet,
+  Mail,
   RefreshCw,
   Sparkles,
   Tags,
@@ -50,6 +51,14 @@ const { data: eksporTerakhir } = useLiveQuery<string | null>(async () => {
 
 const { data: jumlahTransaksi } = useLiveQuery<number>(
   () => db.transaksi.filter((t) => t.deletedAt === null).count(),
+  0,
+)
+
+const { data: jumlahDrafMenunggu } = useLiveQuery<number>(
+  () =>
+    db.draf
+      .filter((d) => d.deletedAt === null && (d.status === 'baru' || d.status === 'gagal-parse'))
+      .count(),
   0,
 )
 
@@ -274,6 +283,22 @@ async function handleSinkronSekarang(paksaGabung = false) {
           </div>
         </div>
         <ChevronRight :size="18" class="muted" />
+      </RouterLink>
+
+      <RouterLink to="/periksa-draf" class="menu-row">
+        <div class="menu-left">
+          <span class="menu-icon menu-icon-kat"><Mail :size="18" /></span>
+          <div class="menu-meta">
+            <div class="menu-title">Periksa Draf Gmail</div>
+            <div class="menu-sub">Konfirmasi notifikasi BPD DIY Syariah &amp; Bank Jago</div>
+          </div>
+        </div>
+        <div class="menu-right">
+          <span v-if="jumlahDrafMenunggu > 0" class="sync-badge badge-synced num-tabular">
+            {{ jumlahDrafMenunggu }}
+          </span>
+          <ChevronRight :size="18" class="muted" />
+        </div>
       </RouterLink>
     </section>
 
@@ -572,6 +597,13 @@ async function handleSinkronSekarang(paksaGabung = false) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.menu-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .backup-card {

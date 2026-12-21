@@ -56,7 +56,14 @@ Seluruh data Tahap 1 tersimpan lokal di browser perangkatmu (`IndexedDB`), bukan
 
 Push ke branch `main` akan menjalankan `.github/workflows/deploy.yml` (`npm ci`, `npm test`, `npm run build`) lalu memublikasikan folder `dist/` ke GitHub Pages.
 
+## Sinkronisasi Google Sheets & Draf Email Gmail (Tahap 2 & 3)
+
+- **Sinkron Google Sheets (`apps-script/Code.gs`)**: Aplikasi tetap *offline-first* dengan IndexedDB sebagai sumber utama. Sinkronisasi dua arah memakai aturan konflik `updatedAt` UTC terbaru menang dan dilindungi token rahasia di Script Properties (disimpan lokal di perangkat, tidak ikut tersinkron ke Sheet).
+- **Draf Transaksi dari Gmail (`apps-script/parser.js`)**: Membaca email notifikasi transaksi hanya dari `mbanking@bpddiy.co.id` (BPD DIY Syariah) dan `noreply@jago.com` (Bank Jago), memisahkan email promo, memasangkan transfer internal antar kedua bank, dan menampilkannya di layar **Periksa Draf** untuk dikonfirmasi sebelum masuk ke riwayat.
+- Panduan pemasangan lengkap tersedia di [`docs/SETUP-APPS-SCRIPT.md`](docs/SETUP-APPS-SCRIPT.md).
+
 ## Status Tahap
 
 - **Tahap 1 — Langkah 1 s.d. 6 (Selesai)**: Seluruh fitur inti lokal (F1–F10), PWA offline, ekspor/impor JSON & CSV, pengujian Vitest, dan workflow deploy GitHub Pages selesai.
-- **Tahap 2 & 3 (Berikutnya)**: Sinkronisasi Google Sheets via Apps Script dan draf otomatis dari email bukti bayar Gmail.
+- **Tahap 2 — Sinkron Google Sheets (Selesai)**: Apps Script Web App (`ping`/`pull`/`push`), penggabungan `updatedAt` terbaru menang, konfirmasi sinkron pertama, dan layar Pengaturan Sinkron.
+- **Tahap 3 — Draf Email Gmail (Selesai)**: Parser bersama `apps-script/parser.js`, endpoint `bacaEmail`/`pasangTrigger`/`pullDraf`/`tandaiDraf`, migrasi non-destruktif Dexie v2, layar **Periksa Draf**, dan pencegahan duplikasi berdasarkan `refId`.

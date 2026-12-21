@@ -7,6 +7,7 @@ import TargetTabunganView from '@/views/TargetTabunganView.vue'
 import PengaturanView from '@/views/PengaturanView.vue'
 import KategoriView from '@/views/KategoriView.vue'
 import AturanInputCepatView from '@/views/AturanInputCepatView.vue'
+import PeriksaDrafView from '@/views/PeriksaDrafView.vue'
 
 // Menggunakan Hash History agar refresh halaman di GitHub Pages tidak pernah menghasilkan 404
 const router = createRouter({
@@ -35,6 +36,12 @@ const router = createRouter({
       name: 'aturan-input-cepat',
       component: AturanInputCepatView,
       meta: { title: 'Aturan Input Cepat' },
+    },
+    {
+      path: '/periksa-draf',
+      name: 'periksa-draf',
+      component: PeriksaDrafView,
+      meta: { title: 'Periksa Draf' },
     },
   ],
 })

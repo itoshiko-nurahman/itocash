@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   ChevronRight,
+  Mail,
   PiggyBank,
   Wallet,
 } from 'lucide-vue-next'
@@ -41,6 +42,14 @@ const { data: daftarKategori } = useLiveQuery<Kategori[]>(
 const { data: daftarTarget } = useLiveQuery<TargetTabungan[]>(
   () => db.targetTabungan.filter((t) => t.deletedAt === null).toArray(),
   [],
+)
+
+const { data: jumlahDrafMenunggu } = useLiveQuery<number>(
+  () =>
+    db.draf
+      .filter((d) => d.deletedAt === null && (d.status === 'baru' || d.status === 'gagal-parse'))
+      .count(),
+  0,
 )
 
 const dompetMap = computed(() => new Map(daftarDompet.value.map((d) => [d.id, d])))
@@ -147,6 +156,21 @@ function subjudulTransaksi(trx: Transaksi): string {
         <ChevronRight :size="18" class="muted" />
       </RouterLink>
     </section>
+
+    <!-- Banner Draf Gmail Menunggu Konfirmasi -->
+    <RouterLink v-if="jumlahDrafMenunggu > 0" to="/periksa-draf" class="card draf-banner">
+      <div class="tile-icon tile-icon-draf">
+        <Mail :size="18" />
+      </div>
+      <div class="tile-body">
+        <span class="tile-title">Periksa Draf Gmail</span>
+        <span class="tile-sub num-tabular">
+          {{ jumlahDrafMenunggu }} transaksi menunggu konfirmasi
+        </span>
+      </div>
+      <span class="draf-pill num-tabular">{{ jumlahDrafMenunggu }}</span>
+      <ChevronRight :size="18" class="muted" />
+    </RouterLink>
 
     <!-- Daftar Dompet dengan Saldo Terhitung -->
     <section>
@@ -340,6 +364,30 @@ function subjudulTransaksi(trx: Transaksi): string {
 .tile-icon-saving {
   background: var(--info-soft);
   color: var(--info);
+}
+
+.draf-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  min-width: 0;
+  border-color: var(--accent-primary);
+}
+
+.tile-icon-draf {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+}
+
+.draf-pill {
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .tile-body {

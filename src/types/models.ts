@@ -44,8 +44,8 @@ export interface Kategori extends SyncMeta {
 
 export type JenisTransaksi = 'pengeluaran' | 'pemasukan' | 'transfer'
 
-/** Sumber pencatatan transaksi (disiapkan untuk parser email Gmail Tahap 3) */
-export type SumberTransaksi = 'manual' | 'input-cepat' | 'impor' | 'email'
+/** Sumber pencatatan transaksi */
+export type SumberTransaksi = 'manual' | 'input-cepat' | 'impor' | 'email' | 'gmail'
 
 export interface Transaksi extends SyncMeta {
   jenis: JenisTransaksi
@@ -62,7 +62,7 @@ export interface Transaksi extends SyncMeta {
   kategoriId: string | null
   catatan: string
   sumber: SumberTransaksi
-  /** Referensi eksternal (mis. ID pesan Gmail pada Tahap 3 atau ID referensi impor) */
+  /** Referensi eksternal (mis. nomor resi/referensi email Gmail pada Tahap 3) */
   refId: string | null
   /** ID pengelompokan untuk menautkan transaksi transfer dengan transaksi Biaya Admin terkait */
   transferGroupId: string | null
@@ -108,7 +108,9 @@ export interface AturanInputCepat extends SyncMeta {
   aktif: boolean
 }
 
-export type StatusDraf = 'menunggu' | 'disetujui' | 'ditolak'
+export type StatusDraf = 'baru' | 'diterima' | 'ditolak' | 'gagal-parse'
+
+export type SumberBankGmail = 'bpd' | 'jago'
 
 /**
  * Entitas Draf untuk menampung hasil parsing input cepat maupun
@@ -117,14 +119,20 @@ export type StatusDraf = 'menunggu' | 'disetujui' | 'ditolak'
 export interface DrafTransaksi extends SyncMeta {
   jenis: JenisTransaksi
   nominal: number
+  /** Biaya admin transfer dari email bank (0 jika tidak ada) */
+  biayaAdmin?: number
   tanggal: string
+  /** Format waktu opsional HH:mm */
+  waktu?: string
   dompetId: string | null
   dompetTujuanId: string | null
   kategoriId: string | null
   catatan: string
   sumber: SumberTransaksi
+  /** Penanda bank asal untuk draf Gmail ('bpd' | 'jago') */
+  sumberBank?: SumberBankGmail | null
   refId: string | null
-  /** Teks mentah asal (mis. potongan kalimat input cepat atau subjek email) */
+  /** Teks ringkas non-sensitif (mis. potongan kalimat input cepat atau subjek bersih) */
   mentah: string
   status: StatusDraf
 }

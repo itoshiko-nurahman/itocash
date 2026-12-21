@@ -16,6 +16,8 @@ export interface TransaksiInput {
   /** Opsional dan selalu diisi manual untuk transaksi bertipe transfer */
   biayaAdmin?: number
   sumber?: SumberTransaksi
+  /** Referensi eksternal (mis. nomor resi/referensi email Gmail untuk cegah duplikat) */
+  refId?: string | null
 }
 
 function validasiInputTransaksi(input: TransaksiInput): {
@@ -93,7 +95,7 @@ export async function tambahTransaksi(
     kategoriId: input.jenis === 'transfer' ? null : (input.kategoriId ?? null),
     catatan: input.catatan.trim(),
     sumber: input.sumber ?? 'manual',
-    refId: null,
+    refId: input.refId ?? null,
     transferGroupId,
     createdAt: now,
     updatedAt: now,
