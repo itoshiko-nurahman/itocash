@@ -1,69 +1,97 @@
 # ItoCash
 
-Aplikasi web pencatat keuangan pribadi (*offline-first* PWA) yang ringan, cepat, dan ramah ponsel (360–430 px) dengan tampilan bersih terinspirasi Spendee dan struktur fitur Ollo.
+Aplikasi web pencatat keuangan pribadi yang ringan, cepat, dan nyaman dipakai di HP. Data tersimpan di perangkatmu sendiri (*offline-first* PWA), dan bisa disinkronkan ke Google Sheets milikmu lewat Google Apps Script. Tidak ada server pihak ketiga.
 
-## Tujuan & Fitur Tahap 1
+**Coba langsung:** https://itoshiko-nurahman.github.io/itocash/
 
-- **Multi-dompet & Transaksi**: Pengelolaan dompet (Tunai, bank, e-wallet), pemasukan, pengeluaran, transfer antar dompet, dan biaya admin terpisah.
-- **Input Cepat Satu Baris & Kategori 2 Tingkat**: Catat banyak item sekaligus (contoh: `ke cafe beli es teh 5k, nasi goreng 10, ada parkir`) lengkap dengan aturan otomatis dan kata kunci kategori.
-- **Anggaran & Target Tabungan**: Batas bulanan per kategori utama & total, sisa aman per hari, peringatan toast (80% & 100%), serta target tabungan terpisah dari pengeluaran.
-- **Statistik & Perbandingan Bulan Lalu**: Grafik donat kategori utama + rincian subkategori, batang Bulanan/Harian, tren 6–12 bulan, heatmap pengeluaran harian, dan selisih vs bulan lalu.
-- **Offline PWA, Mode Gelap & Cadangan**: Berjalan penuh tanpa internet, tema tersimpan tanpa kilatan warna, streak harian, serta ekspor/impor JSON dan ekspor CSV.
+Tampilan terinspirasi Spendee, struktur fitur terinspirasi Ollo.
 
-## Cara Menjalankan
+## Fitur
 
-Pastikan Node.js (v20+) dan npm sudah terpasang, lalu jalankan di folder proyek:
+- **Multi-dompet.** Tunai, bank, dan e-wallet (BPD DIY Syariah, Bank Jago, DANA, GoPay, ShopeePay). Mendukung pemasukan, pengeluaran, dan transfer antar dompet, termasuk biaya admin yang dicatat terpisah.
+- **Input cepat satu baris.** Ketik `ke cafe beli es teh 5k, nasi goreng 10, ada parkir` dan aplikasi memecahnya menjadi tiga transaksi, dengan parkir otomatis Rp2.000. Kata kunci, nominal bawaan, dan kategori bisa diatur sendiri.
+- **Kategori dua tingkat.** Ubah nama, ikon, kata kunci tebakan, tambah, dan arsipkan.
+- **Anggaran dan target tabungan.** Batas bulanan per kategori dan total, sisa aman per hari, peringatan saat mencapai 80% dan 100%. Target tabungan terpisah dari pengeluaran.
+- **Statistik.** Donat per kategori beserta subkategori, grafik batang bulanan dan harian, tren 6 sampai 12 bulan, heatmap pengeluaran harian, dan selisih dibanding bulan lalu.
+- **Sinkron Google Sheets (opsional).** Sinkron dua arah antar perangkat. Jika konflik, catatan dengan `updatedAt` terbaru yang menang.
+- **Draf transaksi dari Gmail (opsional).** Membaca email notifikasi BPD DIY Syariah dan Bank Jago, lalu menampilkannya di layar **Periksa Draf** untuk kamu konfirmasi sebelum masuk ke riwayat.
+- **PWA.** Bisa dipasang di layar utama, jalan tanpa internet, mode terang dan gelap, serta cadangan lewat ekspor atau impor JSON dan ekspor CSV.
+
+## Teknologi
+
+Vue 3, TypeScript, Vite, Dexie (IndexedDB), Chart.js, `vite-plugin-pwa`, Vitest, dan Google Apps Script untuk sinkron dan pembaca Gmail. Deploy ke GitHub Pages lewat GitHub Actions.
+
+## Menjalankan di Komputer
+
+Butuh Node.js 20 atau lebih baru.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Perintah lainnya:
+Perintah lain:
 
-- Menjalankan pengujian unit (Vitest):
-  ```bash
-  npm test
-  ```
-- Membangun versi produksi (termasuk Service Worker & manifest PWA):
-  ```bash
-  npm run build
-  ```
-- Menguji hasil build produksi secara lokal:
-  ```bash
-  npm run preview
-  ```
+| Perintah | Fungsi |
+| --- | --- |
+| `npm test` | Menjalankan pengujian unit (Vitest) |
+| `npm run build` | Membangun versi produksi, termasuk Service Worker dan manifest PWA |
+| `npm run preview` | Mencoba hasil build secara lokal |
 
-## Cara Pasang ke Layar Utama HP (PWA)
+## Memasang di HP
 
-1. Buka alamat GitHub Pages ItoCash di browser HP setelah proses deploy selesai.
-2. **Android (Chrome)**: Ketuk menu titik tiga di kanan atas → pilih **Tambahkan ke layar utama** / **Instal aplikasi**.
-3. **iPhone (Safari)**: Ketuk tombol **Bagikan** (ikon kotak dengan panah ke atas) → pilih **Tambahkan ke Layar Utama**.
-4. Setelah terpasang, ItoCash dapat dibuka layaknya aplikasi mandiri dan tetap berjalan normal tanpa koneksi internet.
+1. Buka https://itoshiko-nurahman.github.io/itocash/ di browser HP.
+2. **Android (Chrome):** menu titik tiga, lalu **Instal aplikasi** atau **Tambahkan ke layar utama**.
+3. **iPhone (Safari):** tombol **Bagikan**, lalu **Tambahkan ke Layar Utama**.
 
-## Cara Cadangan & Pemulihan Data
+Catatan pembaruan: PWA ini memakai mode pembaruan dengan persetujuan. Bila setelah rilis baru yang tampil masih versi lama, tutup aplikasi sepenuhnya lalu buka lagi, atau muat ulang keras (`Ctrl+Shift+R`) di komputer.
 
-Seluruh data Tahap 1 tersimpan lokal di browser perangkatmu (`IndexedDB`), bukan di server.
+## Sinkron Google Sheets dan Draf Gmail
 
-1. Buka menu **Pengaturan** → bagian **Cadangan & Ekspor Data**.
-2. Ketuk **Ekspor JSON** untuk mengunduh cadangan penuh seluruh tabel (simpan berkas JSON di tempat pribadi karena berisi catatan keuanganmu), atau **Ekspor CSV** untuk membuka daftar transaksi di Excel/Sheets.
-3. Untuk memulihkan atau memindahkan data ke perangkat lain, pilih mode impor:
-   - **Gabungkan (terbaru menang)**: Menambahkan data baru dan memperbarui catatan dengan `updatedAt` lebih baru tanpa menghapus data lain.
-   - **Ganti semua data**: Menghapus data lokal saat ini (dengan konfirmasi) lalu menggantinya persis sesuai berkas cadangan JSON.
-4. ItoCash akan menampilkan pengingat ringan di Pengaturan bila sudah lebih dari **14 hari** sejak cadangan terakhir.
+Fitur ini opsional. Semuanya berjalan di akun Google milikmu sendiri.
 
-## Deploy Otomatis
+1. Buat Google Spreadsheet baru, lalu pasang skrip di folder [`apps-script/`](apps-script/) lewat **Ekstensi, Apps Script**.
+2. Simpan token rahasia di **Setelan Project, Properti Skrip** dengan nama `TOKEN`. Gunakan string acak minimal 32 karakter. Jangan pernah menulis token di dalam kode.
+3. Terapkan sebagai **Aplikasi web**: dijalankan sebagai akun kamu, akses "Siapa saja" (permintaan tetap ditolak tanpa token yang cocok).
+4. Di ItoCash, buka **Pengaturan, Sinkron Google Sheets**. Isi URL aplikasi web dan token, lalu klik **Tes koneksi** dan **Sinkron Sekarang**. Ulangi pengisian ini di setiap perangkat.
+5. Untuk draf Gmail, jalankan fungsi `pasangTrigger` sekali agar pembacaan email berjalan tiap jam, atau gunakan tombol **Ambil dari Gmail** di layar **Periksa Draf**.
 
-Push ke branch `main` akan menjalankan `.github/workflows/deploy.yml` (`npm ci`, `npm test`, `npm run build`) lalu memublikasikan folder `dist/` ke GitHub Pages.
+Panduan lengkap langkah demi langkah ada di [`docs/SETUP-APPS-SCRIPT.md`](docs/SETUP-APPS-SCRIPT.md). Sinkron otomatis berjalan saat aplikasi dibuka, dan bisa dipicu manual kapan saja lewat tombol **Sinkron Sekarang**.
 
-## Sinkronisasi Google Sheets & Draf Email Gmail (Tahap 2 & 3)
+## Privasi dan Keamanan
 
-- **Sinkron Google Sheets (`apps-script/Code.gs`)**: Aplikasi tetap *offline-first* dengan IndexedDB sebagai sumber utama. Sinkronisasi dua arah memakai aturan konflik `updatedAt` UTC terbaru menang dan dilindungi token rahasia di Script Properties (disimpan lokal di perangkat, tidak ikut tersinkron ke Sheet).
-- **Draf Transaksi dari Gmail (`apps-script/parser.js`)**: Membaca email notifikasi transaksi hanya dari `mbanking@bpddiy.co.id` (BPD DIY Syariah) dan `noreply@jago.com` (Bank Jago), memisahkan email promo, memasangkan transfer internal antar kedua bank, dan menampilkannya di layar **Periksa Draf** untuk dikonfirmasi sebelum masuk ke riwayat.
-- Panduan pemasangan lengkap tersedia di [`docs/SETUP-APPS-SCRIPT.md`](docs/SETUP-APPS-SCRIPT.md).
+- Semua data utama tersimpan di **IndexedDB pada browser perangkatmu**. Tidak ada akun, tidak ada server ItoCash, dan tidak ada pelacak.
+- URL Apps Script dan token disimpan **lokal di tiap perangkat** dan tidak ikut tersinkron ke Sheet.
+- Skrip Gmail hanya membaca email dari dua pengirim notifikasi bank, hanya memberi label `ItoCash/diproses`, dan **tidak pernah menghapus atau mengirim email**. Email promosi diabaikan.
+- Teks yang ditulis ke Google Sheets diamankan dari injeksi rumus (nilai yang diawali `=`, `+`, `-`, atau `@` tidak dieksekusi sebagai rumus).
+- Repositori ini publik. Jangan pernah mengunggah token, URL Apps Script, tangkapan layar email, atau data keuangan pribadi. Folder `contoh-email/` sudah ada di `.gitignore` untuk tujuan itu.
 
-## Status Tahap
+## Cadangan dan Pemulihan
 
-- **Tahap 1 — Langkah 1 s.d. 6 (Selesai)**: Seluruh fitur inti lokal (F1–F10), PWA offline, ekspor/impor JSON & CSV, pengujian Vitest, dan workflow deploy GitHub Pages selesai.
-- **Tahap 2 — Sinkron Google Sheets (Selesai)**: Apps Script Web App (`ping`/`pull`/`push`), penggabungan `updatedAt` terbaru menang, konfirmasi sinkron pertama, dan layar Pengaturan Sinkron.
-- **Tahap 3 — Draf Email Gmail (Selesai)**: Parser bersama `apps-script/parser.js`, endpoint `bacaEmail`/`pasangTrigger`/`pullDraf`/`tandaiDraf`, migrasi non-destruktif Dexie v2, layar **Periksa Draf**, dan pencegahan duplikasi berdasarkan `refId`.
+Buka **Pengaturan, Cadangan dan Ekspor Data**. **Ekspor JSON** menghasilkan cadangan lengkap (simpan di tempat pribadi), dan **Ekspor CSV** untuk membuka daftar transaksi di Excel atau Sheets. Saat impor tersedia dua mode: **Gabungkan (terbaru menang)** dan **Ganti semua data**. Aplikasi mengingatkan bila sudah lebih dari 14 hari sejak cadangan terakhir.
+
+## Deploy
+
+Setiap push ke branch `main` menjalankan [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci`, `npm test`, `npm run build`, lalu publikasi folder `dist/` ke GitHub Pages.
+
+## Struktur Proyek
+
+```
+src/
+  views/        layar aplikasi (Beranda, Dompet, Riwayat, Statistik, Anggaran, Periksa Draf, dst.)
+  components/   komponen UI bersama
+  composables/  logika reaktif (sinkron, pembaruan PWA, dll.)
+  services/     logika bisnis, tanpa UI (transaksi, anggaran, sinkron, parser draf, dll.)
+  db/           skema Dexie dan data awal
+  types/        definisi tipe
+apps-script/    Code.gs (endpoint sinkron) dan parser.js (parser email)
+docs/           PRD dan panduan pemasangan Apps Script
+```
+
+## Status
+
+Tahap 1 (fitur inti lokal dan PWA), Tahap 2 (sinkron Google Sheets), dan Tahap 3 (draf Gmail) sudah selesai. Parser email dibuat dari pola umum notifikasi bank dan terus disesuaikan dengan email nyata, jadi sebagian email bisa masuk ke bagian **Gagal Diparse**.
+
+## Lisensi
+
+Dirilis dengan [Lisensi MIT](LICENSE). Hak cipta 2026 Itoshiko Nurahman.
