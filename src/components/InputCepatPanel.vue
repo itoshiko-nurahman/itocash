@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { Sparkles, Trash2 } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import { useToast } from '@/composables/useToast'
+import { cekPeringatanAnggaran } from '@/services/anggaranService'
 import { parseInputCepat, type DrafInputCepat } from '@/services/inputCepat'
 import { simpanBanyakTransaksi } from '@/services/transaksiService'
 import { formatRupiah, getTodayIso } from '@/utils/format'
@@ -11,6 +13,8 @@ import type { AturanInputCepat, Dompet, Kategori } from '@/types/models'
 const emit = defineEmits<{
   (e: 'saved'): void
 }>()
+
+const { tampilkanToast } = useToast()
 
 const { data: daftarDompet } = useLiveQuery<Dompet[]>(
   () => db.dompet.filter((d) => d.deletedAt === null).sortBy('urutan'),
@@ -70,6 +74,8 @@ async function simpanSemua() {
   try {
     const now = new Date()
     const jam = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    const tanggalCek = drafList.value[0]?.tanggal ?? getTodayIso()
+    const kategoriIds = drafList.value.map((d) => d.kategoriId)
     await simpanBanyakTransaksi(
       drafList.value.map((d) => ({
         jenis: d.jenis,
@@ -82,6 +88,10 @@ async function simpanSemua() {
         sumber: 'input-cepat',
       })),
     )
+    const peringatan = await cekPeringatanAnggaran(tanggalCek.slice(0, 7), kategoriIds)
+    if (peringatan) {
+      tampilkanToast(peringatan.pesan, peringatan.status === 'melebihi' ? 'danger' : 'warning')
+    }
     teksInput.value = ''
     drafList.value = []
     emit('saved')

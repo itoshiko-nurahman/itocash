@@ -3,10 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { Trash2, X, Calculator } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import { useToast } from '@/composables/useToast'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import InputCepatPanel from '@/components/InputCepatPanel.vue'
 import NumpadKalkulator from '@/components/NumpadKalkulator.vue'
+import { cekPeringatanAnggaran } from '@/services/anggaranService'
 import {
+  KATEGORI_BIAYA_ADMIN_ID,
   cariPasanganBiayaAdmin,
   hapusTransaksi,
   tambahTransaksi,
@@ -16,6 +19,7 @@ import { formatRupiah, getTodayIso } from '@/utils/format'
 import type { Dompet, JenisTransaksi, Kategori, Transaksi } from '@/types/models'
 
 const { isOpen, editingTransaksi, initialJenis, tutup } = useTransaksiSheet()
+const { tampilkanToast } = useToast()
 
 const { data: daftarDompet } = useLiveQuery<Dompet[]>(
   () => db.dompet.filter((d) => d.deletedAt === null).sortBy('urutan'),
@@ -179,6 +183,20 @@ async function handleSimpan() {
     } else {
       await tambahTransaksi(payload)
     }
+
+    const kategoriTerdampak: (string | null)[] = []
+    if (jenis.value === 'pengeluaran' && kategoriId.value) {
+      kategoriTerdampak.push(kategoriId.value)
+    } else if (jenis.value === 'transfer' && biayaAdmin > 0) {
+      kategoriTerdampak.push(KATEGORI_BIAYA_ADMIN_ID)
+    }
+    if (kategoriTerdampak.length > 0) {
+      const peringatan = await cekPeringatanAnggaran(tanggal.value.slice(0, 7), kategoriTerdampak)
+      if (peringatan) {
+        tampilkanToast(peringatan.pesan, peringatan.status === 'melebihi' ? 'danger' : 'warning')
+      }
+    }
+
     tutup()
   } catch (err) {
     errorPesan.value = err instanceof Error ? err.message : 'Gagal menyimpan transaksi.'

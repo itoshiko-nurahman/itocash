@@ -18,7 +18,7 @@ import {
   formatTanggalPendek,
   getCurrentMonthIso,
 } from '@/utils/format'
-import type { Dompet, Kategori, Transaksi } from '@/types/models'
+import type { Dompet, Kategori, TargetTabungan, Transaksi } from '@/types/models'
 
 const bulanIni = getCurrentMonthIso()
 const { bukaUbah } = useTransaksiSheet()
@@ -35,6 +35,11 @@ const { data: transaksiAktif } = useLiveQuery<Transaksi[]>(
 
 const { data: daftarKategori } = useLiveQuery<Kategori[]>(
   () => db.kategori.filter((k) => k.deletedAt === null).toArray(),
+  [],
+)
+
+const { data: daftarTarget } = useLiveQuery<TargetTabungan[]>(
+  () => db.targetTabungan.filter((t) => t.deletedAt === null).toArray(),
   [],
 )
 
@@ -137,7 +142,7 @@ function subjudulTransaksi(trx: Transaksi): string {
         </div>
         <div class="tile-body">
           <span class="tile-title">Target Tabungan</span>
-          <span class="tile-sub">0 target aktif</span>
+          <span class="tile-sub num-tabular">{{ daftarTarget.length }} target aktif</span>
         </div>
         <ChevronRight :size="18" class="muted" />
       </RouterLink>
