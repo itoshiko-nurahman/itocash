@@ -15,7 +15,7 @@ export default defineConfig({
   plugins: [
     vue(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
       manifest: {
         name: 'ItoCash',
@@ -53,6 +53,9 @@ export default defineConfig({
         // Precache seluruh chunk app shell termasuk StatistikView yang di-lazy-load
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         cleanupOutdatedCaches: true,
+        // Versi baru langsung aktif tanpa menunggu semua tab ditutup
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],
