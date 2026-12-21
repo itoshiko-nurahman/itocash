@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { ChevronLeft, ChevronRight, Pencil, PiggyBank, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -268,13 +269,9 @@ async function handleSimpanBatas() {
               <label class="field-label" for="ang-batas">
                 Batas Bulan {{ formatBulanTahun(bulanAktif) }} (Rp)
               </label>
-              <input
+              <RupiahInput
                 id="ang-batas"
                 v-model="formBatas"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                step="1"
                 placeholder="Kosongkan atau 0 untuk menghapus batas"
                 class="input-ctrl num-tabular"
               />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { Archive, ArrowDownLeft, ArrowUpRight, Pencil, Plus, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -283,13 +284,9 @@ function toggleRiwayat(targetId: string) {
 
             <div class="field-group">
               <label class="field-label" for="tgt-nom">Nominal Target (Rp)</label>
-              <input
+              <RupiahInput
                 id="tgt-nom"
                 v-model="formNominal"
-                type="number"
-                inputmode="numeric"
-                min="1"
-                step="1"
                 required
                 class="input-ctrl num-tabular"
               />
@@ -358,13 +355,9 @@ function toggleRiwayat(targetId: string) {
           <form class="modal-body" @submit.prevent="handleSimpanSetoran">
             <div class="field-group">
               <label class="field-label" for="setor-nom">Nominal (Rp)</label>
-              <input
+              <RupiahInput
                 id="setor-nom"
                 v-model="setoranNominal"
-                type="number"
-                inputmode="numeric"
-                min="1"
-                step="1"
                 required
                 class="input-ctrl num-tabular"
               />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { useRouter } from 'vue-router'
 import {
   AlertTriangle,
@@ -383,11 +384,9 @@ function handleCatatManual(draf: DrafTransaksi) {
 
           <label v-if="draf.jenis === 'transfer'" class="field">
             <span class="field-label">Biaya Admin (Rp, opsional)</span>
-            <input
-              v-model.number="formPerDraf[draf.id].biayaAdmin"
-              type="number"
-              min="0"
-              step="500"
+            <RupiahInput
+              :model-value="formPerDraf[draf.id].biayaAdmin"
+              @update:model-value="(v: string) => (formPerDraf[draf.id].biayaAdmin = Number(v) || 0)"
               class="field-input num-tabular"
             />
           </label>

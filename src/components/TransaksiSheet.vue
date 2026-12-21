@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { Trash2, X, Calculator } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -369,13 +370,9 @@ async function handleHapus() {
 
             <div class="field-group">
               <label class="field-label" for="trx-admin">Biaya Admin (opsional, Rp)</label>
-              <input
+              <RupiahInput
                 id="trx-admin"
                 v-model="biayaAdminText"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                step="1"
                 placeholder="Kosongkan jika gratis, mis. 2500"
                 class="input-ctrl num-tabular"
               />

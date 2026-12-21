@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { Sparkles, Trash2 } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -145,12 +146,9 @@ async function simpanSemua() {
         </div>
 
         <div class="draft-grid">
-          <input
-            v-model.number="draf.nominal"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            step="1"
+          <RupiahInput
+            :model-value="draf.nominal"
+            @update:model-value="(v: string) => (draf.nominal = Number(v) || 0)"
             class="draft-ctrl num-tabular"
             aria-label="Nominal draf"
           />

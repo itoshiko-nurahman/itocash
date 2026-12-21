@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { Archive, X } from 'lucide-vue-next'
 import { arsipkanDompet, tambahDompet, ubahDompet } from '@/services/dompetService'
 import type { Dompet, JenisDompet } from '@/types/models'
@@ -142,13 +143,11 @@ async function handleArsip() {
 
           <div class="field-group">
             <label class="field-label" for="dompet-saldo">Saldo Awal (Rp)</label>
-            <input
+            <RupiahInput
               id="dompet-saldo"
               v-model="saldoAwalText"
-              type="number"
-              inputmode="numeric"
-              step="1"
               class="input-ctrl num-tabular"
+              allow-negative
             />
             <span class="field-hint">
               Saldo tampil = saldo awal + seluruh transaksi aktif dompet ini.

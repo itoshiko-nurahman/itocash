@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { Trash2, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -181,13 +182,9 @@ async function handleHapus() {
 
           <div class="field-group">
             <label class="field-label" for="utang-nominal">Nominal (Rp)</label>
-            <input
+            <RupiahInput
               id="utang-nominal"
               v-model="nominal"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              step="1"
               required
               class="input-ctrl num-tabular"
             />

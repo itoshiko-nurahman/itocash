@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -97,14 +98,9 @@ async function handleSimpan() {
 
           <div class="field-group">
             <label class="field-label" for="bayar-nominal">Nominal (Rp)</label>
-            <input
+            <RupiahInput
               id="bayar-nominal"
               v-model="nominal"
-              type="number"
-              inputmode="numeric"
-              min="1"
-              :max="status.sisa"
-              step="1"
               required
               class="input-ctrl num-tabular"
             />

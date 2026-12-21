@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import RupiahInput from '@/components/RupiahInput.vue'
 import { ChevronLeft, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -157,13 +158,9 @@ async function handleHapus() {
 
             <div class="field-group">
               <label class="field-label" for="rule-nom">Nominal Bawaan (opsional, Rp)</label>
-              <input
+              <RupiahInput
                 id="rule-nom"
                 v-model="formNominal"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                step="1"
                 placeholder="Kosongkan jika hanya menebak kategori"
                 class="input-ctrl num-tabular"
               />

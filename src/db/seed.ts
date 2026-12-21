@@ -1,7 +1,14 @@
 import { db, type ItoCashDB } from '@/db/database'
 import type { AturanInputCepat, Dompet, Kategori } from '@/types/models'
 
-const NOW_ISO = () => new Date().toISOString()
+/**
+ * Data bawaan diberi cap waktu paling lama (epoch), bukan waktu sekarang. Dengan begitu, jika data
+ * lokal kosong dan dibuat ulang, dompet/kategori bawaan tidak pernah dianggap "lebih baru" dari data
+ * asli di Google Sheets dan tidak menimpanya saat sinkron. Begitu pengguna mengubahnya, cap waktu
+ * baru otomatis menang.
+ */
+export const CAP_WAKTU_DATA_BAWAAN = '1970-01-01T00:00:00.000Z'
+const NOW_ISO = () => CAP_WAKTU_DATA_BAWAAN
 
 /** Daftar dompet bawaan sesuai PRD */
 export function createDefaultDompet(now = NOW_ISO()): Dompet[] {
