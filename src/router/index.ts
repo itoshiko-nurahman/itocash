@@ -6,6 +6,8 @@ import AnggaranView from '@/views/AnggaranView.vue'
 import DompetView from '@/views/DompetView.vue'
 import TargetTabunganView from '@/views/TargetTabunganView.vue'
 import PengaturanView from '@/views/PengaturanView.vue'
+import KategoriView from '@/views/KategoriView.vue'
+import AturanInputCepatView from '@/views/AturanInputCepatView.vue'
 
 // Menggunakan Hash History agar refresh halaman di GitHub Pages tidak pernah menghasilkan 404
 const router = createRouter({
@@ -23,6 +25,13 @@ const router = createRouter({
       meta: { title: 'Target Tabungan' },
     },
     { path: '/pengaturan', name: 'pengaturan', component: PengaturanView, meta: { title: 'Pengaturan' } },
+    { path: '/kategori', name: 'kategori', component: KategoriView, meta: { title: 'Kategori' } },
+    {
+      path: '/aturan-input-cepat',
+      name: 'aturan-input-cepat',
+      component: AturanInputCepatView,
+      meta: { title: 'Aturan Input Cepat' },
+    },
   ],
 })
 

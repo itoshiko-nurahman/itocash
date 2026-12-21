@@ -87,7 +87,7 @@ export function createDefaultDompet(now = NOW_ISO()): Dompet[] {
   ]
 }
 
-/** Daftar kategori 2 tingkat bawaan sesuai PRD */
+/** Daftar kategori 2 tingkat bawaan beserta kata kunci tebakan sesuai PRD */
 export function createDefaultKategori(now = NOW_ISO()): Kategori[] {
   const base = {
     bawaan: true,
@@ -98,50 +98,50 @@ export function createDefaultKategori(now = NOW_ISO()): Kategori[] {
 
   return [
     // --- PENGELUARAN: Induk & Subkategori ---
-    { id: 'kat-rumah', nama: 'Rumah & Tagihan', jenis: 'pengeluaran', indukId: null, ikon: 'home', warna: '#6366F1', urutan: 1, ...base },
-    { id: 'kat-rumah-kos', nama: 'Kos', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'bed', warna: '#6366F1', urutan: 1, ...base },
-    { id: 'kat-rumah-galon', nama: 'Galon & Air', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'droplets', warna: '#6366F1', urutan: 2, ...base },
-    { id: 'kat-rumah-langganan', nama: 'Langganan', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'repeat', warna: '#6366F1', urutan: 3, ...base },
-    { id: 'kat-rumah-paket', nama: 'Paket Data', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'wifi', warna: '#6366F1', urutan: 4, ...base },
-    { id: 'kat-rumah-perlengkapan', nama: 'Perlengkapan Rumah', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'lamp', warna: '#6366F1', urutan: 5, ...base },
+    { id: 'kat-rumah', nama: 'Rumah & Tagihan', jenis: 'pengeluaran', indukId: null, ikon: 'home', warna: '#6366F1', kataKunci: ['listrik', 'token', 'tagihan'], urutan: 1, ...base },
+    { id: 'kat-rumah-kos', nama: 'Kos', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'bed', warna: '#6366F1', kataKunci: ['kos', 'kost', 'sewa kamar'], urutan: 1, ...base },
+    { id: 'kat-rumah-galon', nama: 'Galon & Air', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'droplets', warna: '#6366F1', kataKunci: ['galon', 'aqua', 'le minerale', 'air minum'], urutan: 2, ...base },
+    { id: 'kat-rumah-langganan', nama: 'Langganan', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'repeat', warna: '#6366F1', kataKunci: ['spotify', 'youtube', 'netflix', 'icloud', 'langganan'], urutan: 3, ...base },
+    { id: 'kat-rumah-paket', nama: 'Paket Data', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'wifi', warna: '#6366F1', kataKunci: ['paketan', 'paket data', 'kuota', 'pulsa', 'wifi'], urutan: 4, ...base },
+    { id: 'kat-rumah-perlengkapan', nama: 'Perlengkapan Rumah', jenis: 'pengeluaran', indukId: 'kat-rumah', ikon: 'lamp', warna: '#6366F1', kataKunci: ['sabun', 'detergen', 'sapu', 'tisu', 'pel'], urutan: 5, ...base },
 
-    { id: 'kat-makan', nama: 'Makan & Minum', jenis: 'pengeluaran', indukId: null, ikon: 'utensils', warna: '#F97316', urutan: 2, ...base },
-    { id: 'kat-makan-kafe', nama: 'Kafe & Kopi', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'coffee', warna: '#F97316', urutan: 1, ...base },
-    { id: 'kat-makan-harian', nama: 'Makan Harian', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'utensils', warna: '#F97316', urutan: 2, ...base },
-    { id: 'kat-makan-dapur', nama: 'Sayur & Bahan Dapur', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'carrot', warna: '#F97316', urutan: 3, ...base },
+    { id: 'kat-makan', nama: 'Makan & Minum', jenis: 'pengeluaran', indukId: null, ikon: 'utensils', warna: '#F97316', kataKunci: ['makan', 'minum', 'jajan'], urutan: 2, ...base },
+    { id: 'kat-makan-kafe', nama: 'Kafe & Kopi', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'coffee', warna: '#F97316', kataKunci: ['cafe', 'kafe', 'kopi', 'coffee', 'matcha', 'latte', 'americano'], urutan: 1, ...base },
+    { id: 'kat-makan-harian', nama: 'Makan Harian', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'utensils', warna: '#F97316', kataKunci: ['nasi', 'warteg', 'padang', 'mie', 'ayam', 'bakso', 'soto', 'es teh', 'sarapan', 'makan siang', 'makan malam'], urutan: 2, ...base },
+    { id: 'kat-makan-dapur', nama: 'Sayur & Bahan Dapur', jenis: 'pengeluaran', indukId: 'kat-makan', ikon: 'carrot', warna: '#F97316', kataKunci: ['sayur', 'telur', 'beras', 'bumbu', 'pasar', 'minyak goreng'], urutan: 3, ...base },
 
-    { id: 'kat-belanja', nama: 'Belanja', jenis: 'pengeluaran', indukId: null, ikon: 'shopping-bag', warna: '#EC4899', urutan: 3, ...base },
-    { id: 'kat-belanja-bulanan', nama: 'Belanja Bulanan', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'shopping-cart', warna: '#EC4899', urutan: 1, ...base },
-    { id: 'kat-belanja-perlengkapan', nama: 'Perlengkapan', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'package', warna: '#EC4899', urutan: 2, ...base },
-    { id: 'kat-belanja-gadget', nama: 'Gadget & Aksesori', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'headphones', warna: '#EC4899', urutan: 3, ...base },
+    { id: 'kat-belanja', nama: 'Belanja', jenis: 'pengeluaran', indukId: null, ikon: 'shopping-bag', warna: '#EC4899', kataKunci: ['belanja', 'beli'], urutan: 3, ...base },
+    { id: 'kat-belanja-bulanan', nama: 'Belanja Bulanan', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'shopping-cart', warna: '#EC4899', kataKunci: ['indomaret', 'alfamart', 'superindo', 'bulanan'], urutan: 1, ...base },
+    { id: 'kat-belanja-perlengkapan', nama: 'Perlengkapan', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'package', warna: '#EC4899', kataKunci: ['jas hujan', 'payung', 'tas', 'sepatu', 'baju'], urutan: 2, ...base },
+    { id: 'kat-belanja-gadget', nama: 'Gadget & Aksesori', jenis: 'pengeluaran', indukId: 'kat-belanja', ikon: 'headphones', warna: '#EC4899', kataKunci: ['dongle', 'kabel', 'charger', 'mouse', 'keyboard', 'earphone', 'casing'], urutan: 3, ...base },
 
-    { id: 'kat-transportasi', nama: 'Transportasi', jenis: 'pengeluaran', indukId: null, ikon: 'car', warna: '#0EA5E9', urutan: 4, ...base },
-    { id: 'kat-transportasi-bensin', nama: 'Bensin', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'fuel', warna: '#0EA5E9', urutan: 1, ...base },
-    { id: 'kat-transportasi-parkir', nama: 'Parkir', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'circle-parking', warna: '#0EA5E9', urutan: 2, ...base },
-    { id: 'kat-transportasi-ojol', nama: 'Ojol & Angkutan Umum', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'bike', warna: '#0EA5E9', urutan: 3, ...base },
+    { id: 'kat-transportasi', nama: 'Transportasi', jenis: 'pengeluaran', indukId: null, ikon: 'car', warna: '#0EA5E9', kataKunci: ['transport', 'tol'], urutan: 4, ...base },
+    { id: 'kat-transportasi-bensin', nama: 'Bensin', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'fuel', warna: '#0EA5E9', kataKunci: ['bensin', 'pertalite', 'pertamax', 'spbu', 'bbm'], urutan: 1, ...base },
+    { id: 'kat-transportasi-parkir', nama: 'Parkir', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'circle-parking', warna: '#0EA5E9', kataKunci: ['parkir'], urutan: 2, ...base },
+    { id: 'kat-transportasi-ojol', nama: 'Ojol & Angkutan Umum', jenis: 'pengeluaran', indukId: 'kat-transportasi', ikon: 'bike', warna: '#0EA5E9', kataKunci: ['ojol', 'gojek', 'grab', 'maxim', 'transjogja', 'kereta', 'krl'], urutan: 3, ...base },
 
-    { id: 'kat-belajar', nama: 'Belajar', jenis: 'pengeluaran', indukId: null, ikon: 'book-open', warna: '#8B5CF6', urutan: 5, ...base },
-    { id: 'kat-belajar-buku', nama: 'Buku & Kursus', jenis: 'pengeluaran', indukId: 'kat-belajar', ikon: 'book', warna: '#8B5CF6', urutan: 1, ...base },
-    { id: 'kat-belajar-kuliah', nama: 'Keperluan Kuliah', jenis: 'pengeluaran', indukId: 'kat-belajar', ikon: 'graduation-cap', warna: '#8B5CF6', urutan: 2, ...base },
+    { id: 'kat-belajar', nama: 'Belajar', jenis: 'pengeluaran', indukId: null, ikon: 'book-open', warna: '#8B5CF6', kataKunci: ['belajar'], urutan: 5, ...base },
+    { id: 'kat-belajar-buku', nama: 'Buku & Kursus', jenis: 'pengeluaran', indukId: 'kat-belajar', ikon: 'book', warna: '#8B5CF6', kataKunci: ['buku', 'kursus', 'udemy', 'ebook'], urutan: 1, ...base },
+    { id: 'kat-belajar-kuliah', nama: 'Keperluan Kuliah', jenis: 'pengeluaran', indukId: 'kat-belajar', ikon: 'graduation-cap', warna: '#8B5CF6', kataKunci: ['fotokopi', 'print', 'jilid', 'skripsi', 'kuliah', 'alat tulis'], urutan: 2, ...base },
 
-    { id: 'kat-kesehatan', nama: 'Kesehatan', jenis: 'pengeluaran', indukId: null, ikon: 'heart-pulse', warna: '#EF4444', urutan: 6, ...base },
-    { id: 'kat-kesehatan-obat', nama: 'Obat & Vitamin', jenis: 'pengeluaran', indukId: 'kat-kesehatan', ikon: 'pill', warna: '#EF4444', urutan: 1, ...base },
-    { id: 'kat-kesehatan-periksa', nama: 'Periksa', jenis: 'pengeluaran', indukId: 'kat-kesehatan', ikon: 'stethoscope', warna: '#EF4444', urutan: 2, ...base },
+    { id: 'kat-kesehatan', nama: 'Kesehatan', jenis: 'pengeluaran', indukId: null, ikon: 'heart-pulse', warna: '#EF4444', kataKunci: ['sehat', 'apotek'], urutan: 6, ...base },
+    { id: 'kat-kesehatan-obat', nama: 'Obat & Vitamin', jenis: 'pengeluaran', indukId: 'kat-kesehatan', ikon: 'pill', warna: '#EF4444', kataKunci: ['obat', 'vitamin', 'paracetamol', 'tolak angin'], urutan: 1, ...base },
+    { id: 'kat-kesehatan-periksa', nama: 'Periksa', jenis: 'pengeluaran', indukId: 'kat-kesehatan', ikon: 'stethoscope', warna: '#EF4444', kataKunci: ['dokter', 'klinik', 'puskesmas', 'periksa', 'rumah sakit'], urutan: 2, ...base },
 
-    { id: 'kat-hiburan', nama: 'Hiburan', jenis: 'pengeluaran', indukId: null, ikon: 'sparkles', warna: '#14B8A6', urutan: 7, ...base },
-    { id: 'kat-hiburan-nongkrong', nama: 'Nongkrong & Jalan', jenis: 'pengeluaran', indukId: 'kat-hiburan', ikon: 'compass', warna: '#14B8A6', urutan: 1, ...base },
-    { id: 'kat-hiburan-game', nama: 'Game', jenis: 'pengeluaran', indukId: 'kat-hiburan', ikon: 'gamepad-2', warna: '#14B8A6', urutan: 2, ...base },
+    { id: 'kat-hiburan', nama: 'Hiburan', jenis: 'pengeluaran', indukId: null, ikon: 'sparkles', warna: '#14B8A6', kataKunci: ['hiburan', 'bioskop', 'nonton'], urutan: 7, ...base },
+    { id: 'kat-hiburan-nongkrong', nama: 'Nongkrong & Jalan', jenis: 'pengeluaran', indukId: 'kat-hiburan', ikon: 'compass', warna: '#14B8A6', kataKunci: ['nongkrong', 'jalan', 'wisata', 'tiket'], urutan: 1, ...base },
+    { id: 'kat-hiburan-game', nama: 'Game', jenis: 'pengeluaran', indukId: 'kat-hiburan', ikon: 'gamepad-2', warna: '#14B8A6', kataKunci: ['game', 'steam', 'topup game', 'valorant', 'ml'], urutan: 2, ...base },
 
     // --- PENGELUARAN: Tanpa subkategori ---
-    { id: 'kat-biaya-admin', nama: 'Biaya Admin', jenis: 'pengeluaran', indukId: null, ikon: 'receipt', warna: '#64748B', urutan: 8, ...base },
-    { id: 'kat-donasi', nama: 'Donasi', jenis: 'pengeluaran', indukId: null, ikon: 'hand-heart', warna: '#10C088', urutan: 9, ...base },
-    { id: 'kat-pengeluaran-lainnya', nama: 'Lainnya', jenis: 'pengeluaran', indukId: null, ikon: 'ellipsis', warna: '#94A3B8', urutan: 10, ...base },
+    { id: 'kat-biaya-admin', nama: 'Biaya Admin', jenis: 'pengeluaran', indukId: null, ikon: 'receipt', warna: '#64748B', kataKunci: ['admin', 'biaya admin'], urutan: 8, ...base },
+    { id: 'kat-donasi', nama: 'Donasi', jenis: 'pengeluaran', indukId: null, ikon: 'hand-heart', warna: '#10C088', kataKunci: ['donasi', 'sedekah', 'infak', 'zakat'], urutan: 9, ...base },
+    { id: 'kat-pengeluaran-lainnya', nama: 'Lainnya', jenis: 'pengeluaran', indukId: null, ikon: 'ellipsis', warna: '#94A3B8', kataKunci: [], urutan: 10, ...base },
 
     // --- PEMASUKAN ---
-    { id: 'kat-pemasukan-beasiswa', nama: 'Beasiswa', jenis: 'pemasukan', indukId: null, ikon: 'award', warna: '#10C088', urutan: 1, ...base },
-    { id: 'kat-pemasukan-honor', nama: 'Honor', jenis: 'pemasukan', indukId: null, ikon: 'briefcase', warna: '#0D9488', urutan: 2, ...base },
-    { id: 'kat-pemasukan-kiriman', nama: 'Kiriman', jenis: 'pemasukan', indukId: null, ikon: 'wallet', warna: '#1459D1', urutan: 3, ...base },
-    { id: 'kat-pemasukan-lainnya', nama: 'Lainnya', jenis: 'pemasukan', indukId: null, ikon: 'plus-circle', warna: '#64748B', urutan: 4, ...base },
+    { id: 'kat-pemasukan-beasiswa', nama: 'Beasiswa', jenis: 'pemasukan', indukId: null, ikon: 'award', warna: '#10C088', kataKunci: ['beasiswa'], urutan: 1, ...base },
+    { id: 'kat-pemasukan-honor', nama: 'Honor', jenis: 'pemasukan', indukId: null, ikon: 'briefcase', warna: '#0D9488', kataKunci: ['honor', 'gaji', 'freelance', 'proyek'], urutan: 2, ...base },
+    { id: 'kat-pemasukan-kiriman', nama: 'Kiriman', jenis: 'pemasukan', indukId: null, ikon: 'wallet', warna: '#1459D1', kataKunci: ['kiriman', 'orang tua', 'transferan'], urutan: 3, ...base },
+    { id: 'kat-pemasukan-lainnya', nama: 'Lainnya', jenis: 'pemasukan', indukId: null, ikon: 'plus-circle', warna: '#64748B', kataKunci: [], urutan: 4, ...base },
   ]
 }
 
@@ -168,7 +168,7 @@ export function createDefaultAturanInputCepat(now = NOW_ISO()): AturanInputCepat
 
 /**
  * Mengisi data bawaan secara idempoten saat aplikasi pertama kali dibuka.
- * Aman dipanggil berulang kali tanpa menggandakan data.
+ * Aman dipanggil berulang kali tanpa menggandakan data, dan melengkapi kataKunci jika belum terisi.
  */
 export async function seedDatabaseIfEmpty(dbInstance: ItoCashDB = db): Promise<void> {
   const now = NOW_ISO()
@@ -182,9 +182,21 @@ export async function seedDatabaseIfEmpty(dbInstance: ItoCashDB = db): Promise<v
         await dbInstance.dompet.bulkAdd(createDefaultDompet(now))
       }
 
+      const defaultKategori = createDefaultKategori(now)
       const jumlahKategori = await dbInstance.kategori.count()
       if (jumlahKategori === 0) {
-        await dbInstance.kategori.bulkAdd(createDefaultKategori(now))
+        await dbInstance.kategori.bulkAdd(defaultKategori)
+      } else {
+        const existing = await dbInstance.kategori.toArray()
+        const defaultMap = new Map(defaultKategori.map((k) => [k.id, k]))
+        for (const item of existing) {
+          if (item.kataKunci === undefined) {
+            const def = defaultMap.get(item.id)
+            await dbInstance.kategori.update(item.id, {
+              kataKunci: def?.kataKunci ?? [],
+            })
+          }
+        }
       }
 
       const jumlahAturan = await dbInstance.aturanInputCepat.count()

@@ -255,3 +255,41 @@ export async function hapusTransaksi(id: string, dbInstance: ItoCashDB = db): Pr
     }
   })
 }
+
+/**
+ * Menyimpan beberapa draf transaksi (mis. dari Input Cepat satu baris) sekaligus dalam satu transaksi DB.
+ */
+export async function simpanBanyakTransaksi(
+  daftar: TransaksiInput[],
+  dbInstance: ItoCashDB = db,
+): Promise<Transaksi[]> {
+  if (daftar.length === 0) return []
+
+  const now = new Date().toISOString()
+  const entitas: Transaksi[] = daftar.map((item) => {
+    const { nominal } = validasiInputTransaksi(item)
+    return {
+      id: generateId(),
+      jenis: item.jenis,
+      nominal,
+      tanggal: item.tanggal,
+      waktu: item.waktu || undefined,
+      dompetId: item.dompetId,
+      dompetTujuanId: null,
+      kategoriId: item.kategoriId ?? null,
+      catatan: item.catatan.trim(),
+      sumber: item.sumber ?? 'input-cepat',
+      refId: null,
+      transferGroupId: null,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    }
+  })
+
+  await dbInstance.transaction('rw', dbInstance.transaksi, async () => {
+    await dbInstance.transaksi.bulkAdd(entitas)
+  })
+
+  return entitas
+}

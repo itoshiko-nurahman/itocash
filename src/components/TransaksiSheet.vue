@@ -4,6 +4,7 @@ import { Trash2, X, Calculator } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
+import InputCepatPanel from '@/components/InputCepatPanel.vue'
 import NumpadKalkulator from '@/components/NumpadKalkulator.vue'
 import {
   cariPasanganBiayaAdmin,
@@ -250,6 +251,9 @@ async function handleHapus() {
         </div>
 
         <div class="sheet-body">
+          <!-- Kolom Input Cepat satu baris (khusus mode tambah) -->
+          <InputCepatPanel v-if="!editingTransaksi" @saved="tutup" />
+
           <!-- Tampilan Nominal -->
           <div class="nominal-box" @click="tampilNumpad = !tampilNumpad">
             <div>

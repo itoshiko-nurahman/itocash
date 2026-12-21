@@ -36,6 +36,8 @@ export interface Kategori extends SyncMeta {
   indukId: string | null
   ikon: string
   warna: string
+  /** Kata kunci untuk tebakan kategori otomatis di Input Cepat */
+  kataKunci?: string[]
   urutan: number
   bawaan: boolean
 }
