@@ -14,11 +14,22 @@ import {
   Moon,
   Flame,
 } from 'lucide-vue-next'
+import { db } from '@/db/database'
+import { useLiveQuery } from '@/composables/useLiveQuery'
 import { useTheme } from '@/composables/useTheme'
+import { hitungStreakHarian } from '@/services/dompetService'
+import type { Transaksi } from '@/types/models'
 
 const route = useRoute()
 const router = useRouter()
 const { modeTema, toggleTema } = useTheme()
+
+const { data: transaksiAktif } = useLiveQuery<Transaksi[]>(
+  () => db.transaksi.filter((t) => t.deletedAt === null).toArray(),
+  [],
+)
+
+const streakHarian = computed(() => hitungStreakHarian(transaksiAktif.value))
 
 const emit = defineEmits<{
   (e: 'open-input'): void
@@ -80,7 +91,7 @@ const desktopLinks = [
         <div class="top-actions">
           <span class="streak-badge num-tabular" title="Streak mencatat harian">
             <Flame :size="15" />
-            <span>0 hari</span>
+            <span>{{ streakHarian }} hari</span>
           </span>
           <button
             class="icon-btn tap-target"

@@ -1,15 +1,35 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, PiggyBank, Wallet } from 'lucide-vue-next'
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  ChevronRight,
+  PiggyBank,
+  Wallet,
+} from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
-import { formatBulanTahun, formatRupiah, getCurrentMonthIso } from '@/utils/format'
-import type { Dompet, Kategori } from '@/types/models'
+import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
+import { hitungRingkasanBulan, hitungSaldoDompet } from '@/services/dompetService'
+import {
+  formatBulanTahun,
+  formatRupiah,
+  formatTanggalPendek,
+  getCurrentMonthIso,
+} from '@/utils/format'
+import type { Dompet, Kategori, Transaksi } from '@/types/models'
 
 const bulanIni = getCurrentMonthIso()
+const { bukaUbah } = useTransaksiSheet()
 
 const { data: daftarDompet } = useLiveQuery<Dompet[]>(
   () => db.dompet.filter((d) => d.deletedAt === null).sortBy('urutan'),
+  [],
+)
+
+const { data: transaksiAktif } = useLiveQuery<Transaksi[]>(
+  () => db.transaksi.filter((t) => t.deletedAt === null).toArray(),
   [],
 )
 
@@ -18,9 +38,50 @@ const { data: daftarKategori } = useLiveQuery<Kategori[]>(
   [],
 )
 
-const totalSaldo = computed(() =>
-  daftarDompet.value.reduce((acc, item) => acc + item.saldoAwal, 0),
+const dompetMap = computed(() => new Map(daftarDompet.value.map((d) => [d.id, d])))
+const kategoriMap = computed(() => new Map(daftarKategori.value.map((k) => [k.id, k])))
+
+const dompetDenganSaldo = computed(() =>
+  daftarDompet.value.map((d) => ({
+    dompet: d,
+    saldo: hitungSaldoDompet(d, transaksiAktif.value),
+  })),
 )
+
+const totalSaldo = computed(() =>
+  dompetDenganSaldo.value.reduce((acc, item) => acc + item.saldo, 0),
+)
+
+const ringkasanBulan = computed(() => hitungRingkasanBulan(transaksiAktif.value, bulanIni))
+
+const transaksiTerbaru = computed(() =>
+  [...transaksiAktif.value]
+    .sort((a, b) => {
+      const cmpTgl = b.tanggal.localeCompare(a.tanggal)
+      if (cmpTgl !== 0) return cmpTgl
+      return (b.waktu || '').localeCompare(a.waktu || '') || b.createdAt.localeCompare(a.createdAt)
+    })
+    .slice(0, 5),
+)
+
+function judulTransaksi(trx: Transaksi): string {
+  if (trx.jenis === 'transfer') {
+    const asal = dompetMap.value.get(trx.dompetId)?.nama ?? 'Dompet'
+    const tujuan = dompetMap.value.get(trx.dompetTujuanId ?? '')?.nama ?? 'Dompet'
+    return `${asal} → ${tujuan}`
+  }
+  return kategoriMap.value.get(trx.kategoriId ?? '')?.nama ?? 'Tanpa Kategori'
+}
+
+function subjudulTransaksi(trx: Transaksi): string {
+  const bagian: string[] = [formatTanggalPendek(trx.tanggal)]
+  if (trx.jenis !== 'transfer') {
+    const namaDompet = dompetMap.value.get(trx.dompetId)?.nama
+    if (namaDompet) bagian.push(namaDompet)
+  }
+  if (trx.catatan) bagian.push(trx.catatan)
+  return bagian.join(' · ')
+}
 </script>
 
 <template>
@@ -37,16 +98,23 @@ const totalSaldo = computed(() =>
       <div class="cashflow-pills">
         <div class="pill pill-income num-tabular">
           <ArrowDownLeft :size="15" />
-          <span>{{ formatRupiah(0) }}</span>
+          <span>{{ formatRupiah(ringkasanBulan.pemasukan) }}</span>
         </div>
         <div class="pill pill-expense num-tabular">
           <ArrowUpRight :size="15" />
-          <span>{{ formatRupiah(0) }}</span>
+          <span>{{ formatRupiah(ringkasanBulan.pengeluaran) }}</span>
         </div>
       </div>
 
       <p class="hero-diff num-tabular">
-        Selisih pengeluaran vs bulan lalu: <strong>{{ formatRupiah(0) }}</strong>
+        Selisih pengeluaran vs bulan lalu:
+        <strong>
+          {{
+            formatRupiah(ringkasanBulan.selisihPengeluaranBulanLalu, {
+              tampilkanTanda: true,
+            })
+          }}
+        </strong>
       </p>
     </section>
 
@@ -75,7 +143,7 @@ const totalSaldo = computed(() =>
       </RouterLink>
     </section>
 
-    <!-- Daftar Dompet dari IndexedDB -->
+    <!-- Daftar Dompet dengan Saldo Terhitung -->
     <section>
       <div class="section-head">
         <h2 class="section-label">Daftar Dompet</h2>
@@ -84,33 +152,91 @@ const totalSaldo = computed(() =>
 
       <div class="card wallet-list">
         <RouterLink
-          v-for="dompet in daftarDompet"
-          :key="dompet.id"
+          v-for="item in dompetDenganSaldo"
+          :key="item.dompet.id"
           to="/dompet"
           class="wallet-row"
         >
           <div class="wallet-left">
-            <span class="wallet-swatch" :style="{ backgroundColor: dompet.warna }"></span>
+            <span class="wallet-swatch" :style="{ backgroundColor: item.dompet.warna }"></span>
             <div>
-              <div class="wallet-name">{{ dompet.nama }}</div>
+              <div class="wallet-name">{{ item.dompet.nama }}</div>
               <div class="wallet-type">
-                {{ dompet.jenis === 'tunai' ? 'Tunai' : dompet.jenis === 'bank' ? 'Bank' : 'E-Wallet' }}
+                {{
+                  item.dompet.jenis === 'tunai'
+                    ? 'Tunai'
+                    : item.dompet.jenis === 'bank'
+                      ? 'Bank'
+                      : item.dompet.jenis === 'ewallet'
+                        ? 'E-Wallet'
+                        : 'Lainnya'
+                }}
               </div>
             </div>
           </div>
-          <div class="wallet-balance num-tabular">{{ formatRupiah(dompet.saldoAwal) }}</div>
+          <div class="wallet-balance num-tabular">{{ formatRupiah(item.saldo) }}</div>
         </RouterLink>
       </div>
     </section>
 
-    <!-- Status Fondasi Langkah 1 -->
-    <section class="card status-card">
-      <p class="status-title">Fondasi Langkah 1 siap</p>
-      <p class="status-desc num-tabular">
-        IndexedDB lokal aktif dengan {{ daftarDompet.length }} dompet bawaan dan
-        {{ daftarKategori.length }} kategori 2 tingkat. Input transaksi, dompet, dan fitur lainnya
-        akan ditambahkan bertahap pada Langkah 2–6.
-      </p>
+    <!-- Transaksi Terbaru -->
+    <section>
+      <div class="section-head">
+        <h2 class="section-label">Transaksi Terbaru</h2>
+        <RouterLink to="/riwayat" class="section-link">Lihat semua</RouterLink>
+      </div>
+
+      <div v-if="transaksiTerbaru.length === 0" class="card empty-card">
+        <p class="muted" style="margin: 0; font-size: 13px">
+          Belum ada transaksi. Ketuk tombol <strong>+</strong> hijau untuk mulai mencatat.
+        </p>
+      </div>
+
+      <div v-else class="card trx-list">
+        <button
+          v-for="trx in transaksiTerbaru"
+          :key="trx.id"
+          type="button"
+          class="trx-row"
+          @click="bukaUbah(trx)"
+        >
+          <div class="trx-left">
+            <span
+              class="trx-icon"
+              :class="{
+                'trx-icon-in': trx.jenis === 'pemasukan',
+                'trx-icon-out': trx.jenis === 'pengeluaran',
+                'trx-icon-trf': trx.jenis === 'transfer',
+              }"
+            >
+              <ArrowDownLeft v-if="trx.jenis === 'pemasukan'" :size="16" />
+              <ArrowUpRight v-else-if="trx.jenis === 'pengeluaran'" :size="16" />
+              <ArrowLeftRight v-else :size="16" />
+            </span>
+            <div class="trx-meta">
+              <div class="trx-title">{{ judulTransaksi(trx) }}</div>
+              <div class="trx-sub">{{ subjudulTransaksi(trx) }}</div>
+            </div>
+          </div>
+
+          <span
+            class="trx-amount num-tabular"
+            :class="{
+              'amt-in': trx.jenis === 'pemasukan',
+              'amt-out': trx.jenis === 'pengeluaran',
+              'amt-trf': trx.jenis === 'transfer',
+            }"
+          >
+            {{
+              trx.jenis === 'pemasukan'
+                ? `+${formatRupiah(trx.nominal)}`
+                : trx.jenis === 'pengeluaran'
+                  ? `-${formatRupiah(trx.nominal)}`
+                  : formatRupiah(trx.nominal)
+            }}
+          </span>
+        </button>
+      </div>
     </section>
   </div>
 </template>
@@ -252,7 +378,8 @@ const totalSaldo = computed(() =>
   color: var(--accent-primary-text);
 }
 
-.wallet-list {
+.wallet-list,
+.trx-list {
   padding: 4px 14px;
   display: flex;
   flex-direction: column;
@@ -315,20 +442,98 @@ const totalSaldo = computed(() =>
   flex-shrink: 0;
 }
 
-.status-card {
-  background: var(--bg-subtle);
-  border-style: dashed;
+.trx-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 58px;
+  min-width: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: left;
 }
 
-.status-title {
-  margin: 0 0 4px;
-  font-weight: 700;
+.trx-row:last-child {
+  border-bottom: none;
+}
+
+.trx-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.trx-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trx-icon-in {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-text);
+}
+
+.trx-icon-out {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+.trx-icon-trf {
+  background: var(--info-soft);
+  color: var(--info);
+}
+
+.trx-meta {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.trx-title {
   font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.status-desc {
-  margin: 0;
-  font-size: 13px;
+.trx-sub {
+  font-size: 12px;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trx-amount {
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.amt-in {
+  color: var(--accent-primary-text);
+}
+
+.amt-out {
+  color: var(--danger);
+}
+
+.amt-trf {
+  color: var(--info);
+}
+
+.empty-card {
+  text-align: center;
+  padding: 20px 16px;
 }
 </style>
