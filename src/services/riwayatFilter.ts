@@ -1,0 +1,285 @@
+import type { Dompet, JenisTransaksi, Kategori, Transaksi } from '@/types/models'
+
+export type PeriodeFilterRiwayat =
+  | 'semua'
+  | 'hari-ini'
+  | '7-hari'
+  | 'bulan-ini'
+  | 'bulan-lalu'
+  | 'pilih-tanggal'
+
+export type JenisFilterRiwayat = 'semua' | JenisTransaksi
+
+export interface FilterRiwayat {
+  kueri: string
+  periode: PeriodeFilterRiwayat
+  tanggalDari: string
+  tanggalSampai: string
+  jenis: JenisFilterRiwayat
+  kategoriId: string
+  dompetId: string
+}
+
+export interface RentangTanggalRiwayat {
+  mulai: string | null
+  selesai: string | null
+  terbalik: boolean
+}
+
+export interface RingkasanRiwayat {
+  jumlah: number
+  totalMasuk: number
+  totalKeluar: number
+}
+
+export interface HasilFilterRiwayat {
+  items: Transaksi[]
+  ringkasan: RingkasanRiwayat
+  rentang: RentangTanggalRiwayat
+  rentangTerbalik: boolean
+}
+
+export function buatFilterRiwayatDefault(): FilterRiwayat {
+  return {
+    kueri: '',
+    periode: 'semua',
+    tanggalDari: '',
+    tanggalSampai: '',
+    jenis: 'semua',
+    kategoriId: '',
+    dompetId: '',
+  }
+}
+
+export function adaFilterAktif(filter: FilterRiwayat): boolean {
+  return (
+    filter.kueri.trim() !== '' ||
+    filter.periode !== 'semua' ||
+    filter.jenis !== 'semua' ||
+    filter.kategoriId !== '' ||
+    filter.dompetId !== ''
+  )
+}
+
+/** Mengonversi Date lokal atau string YYYY-MM-DD menjadi komponen tanggal lokal */
+function keTanggalLokal(input: string | Date): { y: number; m: number; d: number } {
+  if (input instanceof Date) {
+    return {
+      y: input.getFullYear(),
+      m: input.getMonth() + 1,
+      d: input.getDate(),
+    }
+  }
+  const [y, m, d] = input.split('-').map(Number)
+  return {
+    y: y || 1970,
+    m: m || 1,
+    d: d || 1,
+  }
+}
+
+function formatIsoLokal(date: Date): string {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+/**
+ * Menghitung batas tanggal lokal (YYYY-MM-DD, inklusif) untuk periode filter Riwayat.
+ * Tidak menggunakan konversi UTC agar pergantian hari, bulan, dan tahun sesuai jam lokal.
+ */
+export function hitungRentangPeriodeRiwayat(
+  periode: PeriodeFilterRiwayat,
+  hariIni: string | Date,
+  tanggalDari = '',
+  tanggalSampai = '',
+): RentangTanggalRiwayat {
+  if (periode === 'semua') {
+    return { mulai: null, selesai: null, terbalik: false }
+  }
+
+  if (periode === 'pilih-tanggal') {
+    const dari = tanggalDari.trim() || null
+    const sampai = tanggalSampai.trim() || null
+    if (dari && sampai && dari > sampai) {
+      return { mulai: dari, selesai: sampai, terbalik: true }
+    }
+    return { mulai: dari, selesai: sampai, terbalik: false }
+  }
+
+  const { y, m, d } = keTanggalLokal(hariIni)
+  const ref = new Date(y, m - 1, d)
+  const hariIniIso = formatIsoLokal(ref)
+
+  if (periode === 'hari-ini') {
+    return { mulai: hariIniIso, selesai: hariIniIso, terbalik: false }
+  }
+
+  if (periode === '7-hari') {
+    const mulaiDate = new Date(y, m - 1, d - 6)
+    return {
+      mulai: formatIsoLokal(mulaiDate),
+      selesai: hariIniIso,
+      terbalik: false,
+    }
+  }
+
+  if (periode === 'bulan-ini') {
+    const awal = new Date(y, m - 1, 1)
+    const akhir = new Date(y, m, 0)
+    return {
+      mulai: formatIsoLokal(awal),
+      selesai: formatIsoLokal(akhir),
+      terbalik: false,
+    }
+  }
+
+  // periode === 'bulan-lalu'
+  const awalBulanLalu = new Date(y, m - 2, 1)
+  const akhirBulanLalu = new Date(y, m - 1, 0)
+  return {
+    mulai: formatIsoLokal(awalBulanLalu),
+    selesai: formatIsoLokal(akhirBulanLalu),
+    terbalik: false,
+  }
+}
+
+function formatRibuanTitik(nilai: number): string {
+  return String(Math.round(Math.abs(nilai))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
+function cocokPencarian(
+  trx: Transaksi,
+  kataDaftar: string[],
+  kategoriMap: Map<string, Kategori>,
+  dompetMap: Map<string, Dompet>,
+): boolean {
+  if (kataDaftar.length === 0) return true
+
+  const kat = trx.kategoriId ? kategoriMap.get(trx.kategoriId) : undefined
+  const induk = kat?.indukId ? kategoriMap.get(kat.indukId) : undefined
+  const dompetAsal = dompetMap.get(trx.dompetId)?.nama ?? ''
+  const dompetTujuan = trx.dompetTujuanId ? (dompetMap.get(trx.dompetTujuanId)?.nama ?? '') : ''
+  const nominalPolos = String(Math.round(trx.nominal))
+  const nominalTitik = formatRibuanTitik(trx.nominal)
+
+  const gabungan = [
+    trx.catatan ?? '',
+    kat?.nama ?? '',
+    induk?.nama ?? '',
+    dompetAsal,
+    dompetTujuan,
+    nominalPolos,
+    nominalTitik,
+  ]
+    .join(' ')
+    .toLowerCase()
+
+  for (const kata of kataDaftar) {
+    if (gabungan.includes(kata)) continue
+
+    // Cocokkan nominal meski user menulis pemisah ribuan (mis. "25.000" atau "25,000")
+    const hanyaAngkaPemisah = /^[\d.,]+$/.test(kata)
+    if (hanyaAngkaPemisah) {
+      const digitBersih = kata.replace(/[.,]/g, '')
+      if (digitBersih && nominalPolos.includes(digitBersih)) continue
+    }
+
+    return false
+  }
+
+  return true
+}
+
+/**
+ * Menghitung ringkasan jumlah transaksi, total pemasukan, dan total pengeluaran.
+ * Transaksi transfer masuk hitungan jumlah, tetapi tidak dihitung masuk ataupun keluar.
+ */
+export function hitungRingkasanRiwayat(items: Transaksi[]): RingkasanRiwayat {
+  let totalMasuk = 0
+  let totalKeluar = 0
+  for (const trx of items) {
+    if (trx.jenis === 'pemasukan') totalMasuk += trx.nominal
+    else if (trx.jenis === 'pengeluaran') totalKeluar += trx.nominal
+  }
+  return {
+    jumlah: items.length,
+    totalMasuk,
+    totalKeluar,
+  }
+}
+
+/**
+ * Fungsi murni untuk menyaring daftar transaksi Riwayat berdasarkan teks pencarian dan filter.
+ * Semua filter digabung dengan logika DAN.
+ */
+export function filterTransaksiRiwayat(params: {
+  transaksi: Transaksi[]
+  kategori: Kategori[]
+  dompet: Dompet[]
+  filter: FilterRiwayat
+  hariIni: string | Date
+}): HasilFilterRiwayat {
+  const { transaksi, kategori, dompet, filter, hariIni } = params
+
+  const rentang = hitungRentangPeriodeRiwayat(
+    filter.periode,
+    hariIni,
+    filter.tanggalDari,
+    filter.tanggalSampai,
+  )
+
+  if (rentang.terbalik) {
+    return {
+      items: [],
+      ringkasan: { jumlah: 0, totalMasuk: 0, totalKeluar: 0 },
+      rentang,
+      rentangTerbalik: true,
+    }
+  }
+
+  const kategoriMap = new Map(kategori.map((k) => [k.id, k]))
+  const dompetMap = new Map(dompet.map((d) => [d.id, d]))
+  const kataDaftar = filter.kueri
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+
+  const hasil: Transaksi[] = []
+
+  for (const trx of transaksi) {
+    if (trx.deletedAt !== null) continue
+
+    if (rentang.mulai && trx.tanggal < rentang.mulai) continue
+    if (rentang.selesai && trx.tanggal > rentang.selesai) continue
+
+    if (filter.jenis !== 'semua' && trx.jenis !== filter.jenis) continue
+
+    if (filter.kategoriId) {
+      if (!trx.kategoriId) continue
+      const kat = kategoriMap.get(trx.kategoriId)
+      const cocokLangsung = trx.kategoriId === filter.kategoriId
+      const cocokInduk = kat?.indukId === filter.kategoriId
+      if (!cocokLangsung && !cocokInduk) continue
+    }
+
+    if (filter.dompetId) {
+      const cocokAsal = trx.dompetId === filter.dompetId
+      const cocokTujuan = trx.jenis === 'transfer' && trx.dompetTujuanId === filter.dompetId
+      if (!cocokAsal && !cocokTujuan) continue
+    }
+
+    if (!cocokPencarian(trx, kataDaftar, kategoriMap, dompetMap)) continue
+
+    hasil.push(trx)
+  }
+
+  return {
+    items: hasil,
+    ringkasan: hitungRingkasanRiwayat(hasil),
+    rentang,
+    rentangTerbalik: false,
+  }
+}
