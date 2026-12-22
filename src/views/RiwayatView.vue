@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, RotateCcw, Search, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
@@ -31,6 +31,21 @@ const { data: daftarKategori } = useLiveQuery<Kategori[]>(
 )
 
 const filter = reactive(buatFilterRiwayatDefault())
+const hariIni = ref(new Date())
+
+function handleVisibilityChange() {
+  if (document.visibilityState === 'visible') {
+    hariIni.value = new Date()
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+})
 
 const pilihanPeriode: { nilai: PeriodeFilterRiwayat; label: string }[] = [
   { nilai: 'semua', label: 'Semua' },
@@ -73,7 +88,7 @@ const hasilFilter = computed(() =>
     kategori: daftarKategori.value,
     dompet: daftarDompet.value,
     filter,
-    hariIni: new Date(),
+    hariIni: hariIni.value,
   }),
 )
 
@@ -209,7 +224,7 @@ function subjudulTransaksi(trx: Transaksi): string {
             id="riwayat-dari"
             v-model="filter.tanggalDari"
             type="date"
-            class="field-ctrl num-tabular"
+            class="field-ctrl date-ctrl num-tabular"
           />
         </div>
         <div class="field">
@@ -218,7 +233,7 @@ function subjudulTransaksi(trx: Transaksi): string {
             id="riwayat-sampai"
             v-model="filter.tanggalSampai"
             type="date"
-            class="field-ctrl num-tabular"
+            class="field-ctrl date-ctrl num-tabular"
           />
         </div>
       </div>
@@ -230,21 +245,23 @@ function subjudulTransaksi(trx: Transaksi): string {
 
     <!-- Ringkasan Hasil Filter -->
     <section class="card summary-card" aria-label="Ringkasan riwayat">
-      <div class="summary-item">
-        <span class="summary-label">Transaksi</span>
-        <span class="summary-value num-tabular">{{ hasilFilter.ringkasan.jumlah }}</span>
+      <div class="summary-top">
+        <span class="summary-label">Jumlah transaksi</span>
+        <span class="summary-count num-tabular">{{ hasilFilter.ringkasan.jumlah }}</span>
       </div>
-      <div class="summary-item">
-        <span class="summary-label">Masuk</span>
-        <span class="summary-value amt-in num-tabular">
-          +{{ formatRupiah(hasilFilter.ringkasan.totalMasuk) }}
-        </span>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Keluar</span>
-        <span class="summary-value amt-out num-tabular">
-          -{{ formatRupiah(hasilFilter.ringkasan.totalKeluar) }}
-        </span>
+      <div class="summary-totals">
+        <div class="summary-item">
+          <span class="summary-label">Masuk</span>
+          <span class="summary-value amt-in num-tabular">
+            +{{ formatRupiah(hasilFilter.ringkasan.totalMasuk) }}
+          </span>
+        </div>
+        <div class="summary-item summary-item-right">
+          <span class="summary-label">Keluar</span>
+          <span class="summary-value amt-out num-tabular">
+            -{{ formatRupiah(hasilFilter.ringkasan.totalKeluar) }}
+          </span>
+        </div>
       </div>
     </section>
 
@@ -255,13 +272,7 @@ function subjudulTransaksi(trx: Transaksi): string {
       </p>
     </div>
 
-    <div v-else-if="hasilFilter.rentangTerbalik" class="card empty-card">
-      <p class="muted empty-msg">
-        Rentang tanggal terbalik. Pilih tanggal awal yang sama atau lebih awal dari tanggal akhir.
-      </p>
-    </div>
-
-    <div v-else-if="kelompokHarian.length === 0" class="card empty-card">
+    <div v-else-if="!hasilFilter.rentangTerbalik && kelompokHarian.length === 0" class="card empty-card">
       <p class="muted empty-msg">
         Tidak ada transaksi yang cocok dengan pencarian atau filter yang dipilih.
       </p>
@@ -440,6 +451,14 @@ function subjudulTransaksi(trx: Transaksi): string {
   font-size: 13px;
 }
 
+.date-ctrl {
+  color-scheme: light;
+}
+
+:global(:root[data-theme='dark']) .date-ctrl {
+  color-scheme: dark;
+}
+
 .range-warn {
   margin: 0;
   font-size: 12px;
@@ -447,10 +466,32 @@ function subjudulTransaksi(trx: Transaksi): string {
 }
 
 .summary-card {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 12px;
+  min-width: 0;
+}
+
+.summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.summary-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.summary-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   min-width: 0;
 }
 
@@ -461,6 +502,11 @@ function subjudulTransaksi(trx: Transaksi): string {
   min-width: 0;
 }
 
+.summary-item-right {
+  align-items: flex-end;
+  text-align: right;
+}
+
 .summary-label {
   font-size: 11px;
   color: var(--text-secondary);
@@ -469,9 +515,8 @@ function subjudulTransaksi(trx: Transaksi): string {
 .summary-value {
   font-size: 13px;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .sr-only {

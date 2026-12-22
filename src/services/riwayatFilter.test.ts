@@ -229,6 +229,89 @@ describe('riwayatFilter', () => {
     expect(cariTujuan.items.map((t) => t.id)).toEqual(['t3'])
   })
 
+  it('mencocokkan nominal utuh secara persis dan tetap menemukan angka di catatan', () => {
+    const daftarNominal: Transaksi[] = [
+      buatTrx({
+        id: 'n-2500',
+        jenis: 'pengeluaran',
+        nominal: 2500,
+        tanggal: '2026-01-03',
+        dompetId: 'dompet-tunai',
+        kategoriId: 'kat-biaya-admin',
+        catatan: 'Biaya admin',
+      }),
+      buatTrx({
+        id: 'n-12500',
+        jenis: 'pengeluaran',
+        nominal: 12500,
+        tanggal: '2026-01-03',
+        dompetId: 'dompet-tunai',
+        kategoriId: 'kat-makan',
+        catatan: 'Warung 24 Jam',
+      }),
+      buatTrx({
+        id: 'n-25000',
+        jenis: 'pengeluaran',
+        nominal: 25000,
+        tanggal: '2026-01-03',
+        dompetId: 'dompet-tunai',
+        kategoriId: 'kat-makan-kafe',
+        catatan: 'Kopi susu',
+      }),
+      buatTrx({
+        id: 'n-125000',
+        jenis: 'pengeluaran',
+        nominal: 125000,
+        tanggal: '2026-01-03',
+        dompetId: 'dompet-bpd',
+        kategoriId: 'kat-makan',
+        catatan: 'Belanja bulanan',
+      }),
+      buatTrx({
+        id: 'n-250000',
+        jenis: 'pengeluaran',
+        nominal: 250000,
+        tanggal: '2026-01-03',
+        dompetId: 'dompet-bpd',
+        kategoriId: 'kat-transport',
+        catatan: 'Servis motor',
+      }),
+    ]
+
+    const base = {
+      transaksi: daftarNominal,
+      kategori: KATEGORI_CONTOH,
+      dompet: DOMPET_CONTOH,
+      hariIni: '2026-01-03',
+    }
+
+    // 2.500 hanya menemukan 2500 (tidak menemukan 12500, 25000, 125000, 250000)
+    const res2500 = filterTransaksiRiwayat({
+      ...base,
+      filter: { ...buatFilterRiwayatDefault(), kueri: '2.500' },
+    })
+    expect(res2500.items.map((t) => t.id)).toEqual(['n-2500'])
+
+    // 25000 dan 25.000 hanya menemukan 25000 (tidak menemukan 125000 atau 250000)
+    const res25000Polos = filterTransaksiRiwayat({
+      ...base,
+      filter: { ...buatFilterRiwayatDefault(), kueri: '25000' },
+    })
+    const res25000Titik = filterTransaksiRiwayat({
+      ...base,
+      filter: { ...buatFilterRiwayatDefault(), kueri: '25.000' },
+    })
+    expect(res25000Polos.items.map((t) => t.id)).toEqual(['n-25000'])
+    expect(res25000Titik.items.map((t) => t.id)).toEqual(['n-25000'])
+
+    // Angka di catatan ("warung 24") tetap ditemukan
+    const resCatatanAngka = filterTransaksiRiwayat({
+      ...base,
+      filter: { ...buatFilterRiwayatDefault(), kueri: 'warung 24' },
+    })
+    expect(resCatatanAngka.items.map((t) => t.id)).toEqual(['n-12500'])
+  })
+
   it('menyaring kategori induk beserta subkategorinya dan dompet transfer dua arah', () => {
     const base = {
       transaksi: TRANSAKSI_CONTOH,

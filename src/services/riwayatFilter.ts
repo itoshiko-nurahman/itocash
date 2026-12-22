@@ -145,8 +145,19 @@ export function hitungRentangPeriodeRiwayat(
   }
 }
 
-function formatRibuanTitik(nilai: number): string {
-  return String(Math.round(Math.abs(nilai))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+/**
+ * Mengurai kata menjadi bilangan nominal utuh jika berbentuk angka murni
+ * (mis. "2500", "25000") atau angka dengan pemisah ribuan yang valid
+ * (mis. "2.500", "25.000", "25,000"). Mengembalikan null jika bukan nominal utuh.
+ */
+function parseNominalUtuh(kata: string): number | null {
+  if (/^\d+$/.test(kata)) {
+    return Number(kata)
+  }
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(kata) || /^\d{1,3}(?:,\d{3})+$/.test(kata)) {
+    return Number(kata.replace(/[.,]/g, ''))
+  }
+  return null
 }
 
 function cocokPencarian(
@@ -161,30 +172,18 @@ function cocokPencarian(
   const induk = kat?.indukId ? kategoriMap.get(kat.indukId) : undefined
   const dompetAsal = dompetMap.get(trx.dompetId)?.nama ?? ''
   const dompetTujuan = trx.dompetTujuanId ? (dompetMap.get(trx.dompetTujuanId)?.nama ?? '') : ''
-  const nominalPolos = String(Math.round(trx.nominal))
-  const nominalTitik = formatRibuanTitik(trx.nominal)
 
-  const gabungan = [
-    trx.catatan ?? '',
-    kat?.nama ?? '',
-    induk?.nama ?? '',
-    dompetAsal,
-    dompetTujuan,
-    nominalPolos,
-    nominalTitik,
-  ]
+  const gabunganTeks = [trx.catatan ?? '', kat?.nama ?? '', induk?.nama ?? '', dompetAsal, dompetTujuan]
     .join(' ')
     .toLowerCase()
 
-  for (const kata of kataDaftar) {
-    if (gabungan.includes(kata)) continue
+  const nominalTrx = Math.round(trx.nominal)
 
-    // Cocokkan nominal meski user menulis pemisah ribuan (mis. "25.000" atau "25,000")
-    const hanyaAngkaPemisah = /^[\d.,]+$/.test(kata)
-    if (hanyaAngkaPemisah) {
-      const digitBersih = kata.replace(/[.,]/g, '')
-      if (digitBersih && nominalPolos.includes(digitBersih)) continue
-    }
+  for (const kata of kataDaftar) {
+    if (gabunganTeks.includes(kata)) continue
+
+    const nominalKata = parseNominalUtuh(kata)
+    if (nominalKata !== null && nominalKata === nominalTrx) continue
 
     return false
   }
