@@ -451,14 +451,6 @@ function subjudulTransaksi(trx: Transaksi): string {
   font-size: 13px;
 }
 
-.date-ctrl {
-  color-scheme: light;
-}
-
-:global(:root[data-theme='dark']) .date-ctrl {
-  color-scheme: dark;
-}
-
 .range-warn {
   margin: 0;
   font-size: 12px;
@@ -657,5 +649,15 @@ function subjudulTransaksi(trx: Transaksi): string {
 .empty-msg {
   margin: 0;
   font-size: 13px;
+}
+</style>
+
+<style>
+.date-ctrl {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] .date-ctrl {
+  color-scheme: dark;
 }
 </style>
