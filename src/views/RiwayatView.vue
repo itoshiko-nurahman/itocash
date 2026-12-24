@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { ArrowLeftRight, RotateCcw, Scale, Search, X } from 'lucide-vue-next'
+import { ArrowLeftRight, ChevronLeft, ChevronRight, RotateCcw, Scale, Search, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
 import IkonKategori from '@/components/IkonKategori.vue'
@@ -8,10 +8,12 @@ import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import {
   adaFilterAktif,
   buatFilterRiwayatDefault,
+  bulanTerpilihRiwayat,
+  daftarBulanRiwayat,
   filterTransaksiRiwayat,
   type PeriodeFilterRiwayat,
 } from '@/services/riwayatFilter'
-import { formatRupiah, formatTanggalPendek } from '@/utils/format'
+import { formatBulanTahun, formatRupiah, formatTanggalPendek } from '@/utils/format'
 import type { Dompet, Kategori, Transaksi } from '@/types/models'
 
 const { bukaUbah } = useTransaksiSheet()
@@ -54,6 +56,7 @@ const pilihanPeriode: { nilai: PeriodeFilterRiwayat; label: string }[] = [
   { nilai: '7-hari', label: '7 hari terakhir' },
   { nilai: 'bulan-ini', label: 'Bulan ini' },
   { nilai: 'bulan-lalu', label: 'Bulan lalu' },
+  { nilai: 'per-bulan', label: 'Per bulan' },
   { nilai: 'pilih-tanggal', label: 'Pilih tanggal' },
 ]
 
@@ -80,6 +83,25 @@ const kategoriPilihan = computed(() => {
   }
   return hasil
 })
+
+const daftarBulan = computed(() => daftarBulanRiwayat(transaksiAktif.value, hariIni.value))
+const bulanTerpilih = computed(() => bulanTerpilihRiwayat(filter, hariIni.value))
+
+/** Bulan tujuan tombol panah; null jika sudah di ujung. Dari "Semua bulan", panah kiri membuka bulan terbaru. */
+const bulanSebelumnya = computed(() => {
+  if (!bulanTerpilih.value) return daftarBulan.value[0] ?? null
+  return daftarBulan.value.find((b) => b < bulanTerpilih.value!) ?? null
+})
+const bulanBerikutnya = computed(() => {
+  if (!bulanTerpilih.value) return null
+  return daftarBulan.value.filter((b) => b > bulanTerpilih.value!).at(-1) ?? null
+})
+
+/** Menampilkan satu bulan; nilai kosong kembali ke semua bulan */
+function pilihBulan(bulan: string | null) {
+  filter.periode = bulan ? 'per-bulan' : 'semua'
+  filter.bulan = bulan ?? ''
+}
 
 const filterAktif = computed(() => adaFilterAktif(filter))
 
@@ -153,6 +175,37 @@ function subjudulTransaksi(trx: Transaksi): string {
         <span>Reset</span>
       </button>
     </div>
+
+    <!-- Navigasi per bulan -->
+    <nav class="card month-bar" aria-label="Pilih bulan riwayat">
+      <button
+        type="button"
+        class="month-btn tap-target"
+        aria-label="Bulan sebelumnya"
+        :disabled="!bulanSebelumnya"
+        @click="pilihBulan(bulanSebelumnya)"
+      >
+        <ChevronLeft :size="20" />
+      </button>
+      <select
+        class="month-select"
+        aria-label="Bulan"
+        :value="bulanTerpilih ?? ''"
+        @change="pilihBulan(($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ filter.periode === 'semua' ? 'Semua bulan' : 'Pilih bulan' }}</option>
+        <option v-for="b in daftarBulan" :key="b" :value="b">{{ formatBulanTahun(b) }}</option>
+      </select>
+      <button
+        type="button"
+        class="month-btn tap-target"
+        aria-label="Bulan berikutnya"
+        :disabled="!bulanBerikutnya"
+        @click="pilihBulan(bulanBerikutnya)"
+      >
+        <ChevronRight :size="20" />
+      </button>
+    </nav>
 
     <!-- Panel Pencarian & Filter -->
     <section class="card filter-card" aria-label="Pencarian dan filter riwayat">
@@ -372,6 +425,48 @@ function subjudulTransaksi(trx: Transaksi): string {
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
+}
+
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.month-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.month-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.month-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  text-align-last: center;
+  cursor: pointer;
+}
+
+.month-select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
 }
 
 .filter-card {

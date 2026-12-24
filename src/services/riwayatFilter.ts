@@ -1,4 +1,6 @@
+import { geserBulan } from '@/services/anggaranService'
 import type { Dompet, Kategori, Transaksi } from '@/types/models'
+import { getCurrentMonthIso } from '@/utils/format'
 
 export type PeriodeFilterRiwayat =
   | 'semua'
@@ -6,6 +8,7 @@ export type PeriodeFilterRiwayat =
   | '7-hari'
   | 'bulan-ini'
   | 'bulan-lalu'
+  | 'per-bulan'
   | 'pilih-tanggal'
 
 export type JenisFilterRiwayat = 'semua' | Transaksi['jenis']
@@ -13,6 +16,8 @@ export type JenisFilterRiwayat = 'semua' | Transaksi['jenis']
 export interface FilterRiwayat {
   kueri: string
   periode: PeriodeFilterRiwayat
+  /** Bulan pilihan (YYYY-MM) untuk periode 'per-bulan'; kosong berarti bulan berjalan */
+  bulan: string
   tanggalDari: string
   tanggalSampai: string
   jenis: JenisFilterRiwayat
@@ -43,6 +48,7 @@ export function buatFilterRiwayatDefault(): FilterRiwayat {
   return {
     kueri: '',
     periode: 'semua',
+    bulan: '',
     tanggalDari: '',
     tanggalSampai: '',
     jenis: 'semua',
@@ -85,6 +91,44 @@ function formatIsoLokal(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
+function bulanBerjalan(hariIni: string | Date): string {
+  return hariIni instanceof Date ? getCurrentMonthIso(hariIni) : hariIni.slice(0, 7)
+}
+
+/** Bulan (YYYY-MM) yang sedang ditampilkan filter, atau null jika periodenya bukan satu bulan penuh */
+export function bulanTerpilihRiwayat(
+  filter: Pick<FilterRiwayat, 'periode' | 'bulan'>,
+  hariIni: string | Date,
+): string | null {
+  const berjalan = bulanBerjalan(hariIni)
+  if (filter.periode === 'per-bulan') return filter.bulan || berjalan
+  if (filter.periode === 'bulan-ini') return berjalan
+  if (filter.periode === 'bulan-lalu') return geserBulan(berjalan, -1)
+  return null
+}
+
+/**
+ * Daftar bulan (YYYY-MM, terbaru dulu) dari transaksi aktif tertua sampai terbaru.
+ * Bulan berjalan selalu masuk, dan bulan tanpa transaksi di tengah tidak dilewati.
+ */
+export function daftarBulanRiwayat(transaksi: Transaksi[], hariIni: string | Date): string[] {
+  let awal = bulanBerjalan(hariIni)
+  let akhir = awal
+  for (const trx of transaksi) {
+    if (trx.deletedAt !== null) continue
+    const bulan = trx.tanggal.slice(0, 7)
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan)) continue
+    if (bulan < awal) awal = bulan
+    if (bulan > akhir) akhir = bulan
+  }
+
+  const hasil: string[] = []
+  for (let bulan = akhir; bulan >= awal; bulan = geserBulan(bulan, -1)) {
+    hasil.push(bulan)
+  }
+  return hasil
+}
+
 /**
  * Menghitung batas tanggal lokal (YYYY-MM-DD, inklusif) untuk periode filter Riwayat.
  * Tidak menggunakan konversi UTC agar pergantian hari, bulan, dan tahun sesuai jam lokal.
@@ -94,6 +138,7 @@ export function hitungRentangPeriodeRiwayat(
   hariIni: string | Date,
   tanggalDari = '',
   tanggalSampai = '',
+  bulan = '',
 ): RentangTanggalRiwayat {
   if (periode === 'semua') {
     return { mulai: null, selesai: null, terbalik: false }
@@ -106,6 +151,15 @@ export function hitungRentangPeriodeRiwayat(
       return { mulai: dari, selesai: sampai, terbalik: true }
     }
     return { mulai: dari, selesai: sampai, terbalik: false }
+  }
+
+  if (periode === 'per-bulan') {
+    const { y, m } = keTanggalLokal(`${bulan || bulanBerjalan(hariIni)}-01`)
+    return {
+      mulai: formatIsoLokal(new Date(y, m - 1, 1)),
+      selesai: formatIsoLokal(new Date(y, m, 0)),
+      terbalik: false,
+    }
   }
 
   const { y, m, d } = keTanggalLokal(hariIni)
@@ -229,6 +283,7 @@ export function filterTransaksiRiwayat(params: {
     hariIni,
     filter.tanggalDari,
     filter.tanggalSampai,
+    filter.bulan,
   )
 
   if (rentang.terbalik) {

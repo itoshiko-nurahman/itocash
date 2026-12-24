@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   adaFilterAktif,
   buatFilterRiwayatDefault,
+  bulanTerpilihRiwayat,
+  daftarBulanRiwayat,
   filterTransaksiRiwayat,
   hitungRentangPeriodeRiwayat,
 } from '@/services/riwayatFilter'
@@ -440,5 +442,54 @@ describe('riwayatFilter', () => {
       expect(res.ringkasan.totalMasuk).toBe(totalStat.pemasukan)
       expect(res.ringkasan.totalKeluar).toBe(totalStat.pengeluaran)
     }
+  })
+
+  describe('lihat per bulan', () => {
+    const dasar = buatFilterRiwayatDefault()
+    const trxTanggal = (tanggal: string, deletedAt: string | null = null) => ({
+      ...TRANSAKSI_CONTOH[0]!,
+      id: tanggal,
+      tanggal,
+      deletedAt,
+    })
+
+    it('menghitung awal dan akhir bulan pilihan, termasuk Februari kabisat', () => {
+      expect(hitungRentangPeriodeRiwayat('per-bulan', '2026-12-24', '', '', '2026-10')).toEqual({
+        mulai: '2026-10-01',
+        selesai: '2026-10-31',
+        terbalik: false,
+      })
+      expect(hitungRentangPeriodeRiwayat('per-bulan', '2026-12-24', '', '', '2028-02').selesai).toBe(
+        '2028-02-29',
+      )
+    })
+
+    it('memakai bulan berjalan jika bulan belum dipilih', () => {
+      expect(hitungRentangPeriodeRiwayat('per-bulan', new Date(2026, 11, 24)).mulai).toBe('2026-12-01')
+    })
+
+    it('hanya menampilkan transaksi pada bulan pilihan', () => {
+      const res = filterTransaksiRiwayat({
+        transaksi: ['2026-09-30', '2026-10-01', '2026-10-31', '2026-11-01'].map((t) => trxTanggal(t)),
+        kategori: KATEGORI_CONTOH,
+        dompet: DOMPET_CONTOH,
+        hariIni: '2026-12-24',
+        filter: { ...dasar, periode: 'per-bulan', bulan: '2026-10' },
+      })
+      expect(res.items.map((t) => t.tanggal)).toEqual(['2026-10-01', '2026-10-31'])
+    })
+
+    it('mengenali bulan terpilih dari setiap periode bulanan', () => {
+      expect(bulanTerpilihRiwayat({ ...dasar, periode: 'per-bulan', bulan: '2026-05' }, '2026-01-03')).toBe('2026-05')
+      expect(bulanTerpilihRiwayat({ ...dasar, periode: 'bulan-ini' }, '2026-01-03')).toBe('2026-01')
+      expect(bulanTerpilihRiwayat({ ...dasar, periode: 'bulan-lalu' }, '2026-01-03')).toBe('2025-12')
+      expect(bulanTerpilihRiwayat(dasar, '2026-01-03')).toBeNull()
+    })
+
+    it('menyusun daftar bulan tanpa celah dan mengabaikan transaksi terhapus', () => {
+      const transaksi = [trxTanggal('2025-11-20'), trxTanggal('2024-01-01', NOW)]
+      expect(daftarBulanRiwayat(transaksi, '2026-02-10')).toEqual(['2026-02', '2026-01', '2025-12', '2025-11'])
+      expect(daftarBulanRiwayat([], '2026-02-10')).toEqual(['2026-02'])
+    })
   })
 })
