@@ -9,6 +9,7 @@ import {
   HandCoins,
   Mail,
   PiggyBank,
+  Scale,
   Wallet,
 } from 'lucide-vue-next'
 import { db } from '@/db/database'
@@ -17,6 +18,7 @@ import { useLiveQuery } from '@/composables/useLiveQuery'
 import IkonKategori from '@/components/IkonKategori.vue'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import { hitungRingkasanBulan, hitungSaldoDompet } from '@/services/dompetService'
+import { hitungTotalDisisihkan } from '@/services/tabunganService'
 import { hitungRingkasanUtang } from '@/services/utangService'
 import {
   formatBulanTahun,
@@ -29,6 +31,7 @@ import type {
   Dompet,
   Kategori,
   PembayaranUtang,
+  SetoranTabungan,
   TargetTabungan,
   Transaksi,
   Utang,
@@ -54,6 +57,11 @@ const { data: daftarKategori } = useLiveQuery<Kategori[]>(
 
 const { data: daftarTarget } = useLiveQuery<TargetTabungan[]>(
   () => db.targetTabungan.filter((t) => t.deletedAt === null).toArray(),
+  [],
+)
+
+const { data: daftarSetoran } = useLiveQuery<SetoranTabungan[]>(
+  () => db.setoranTabungan.filter((s) => s.deletedAt === null).toArray(),
   [],
 )
 
@@ -116,6 +124,11 @@ const totalSaldo = computed(() =>
 
 const totalSaldoTampil = useAngkaAnimasi(() => totalSaldo.value)
 
+const totalDisisihkan = computed(() =>
+  hitungTotalDisisihkan(daftarTarget.value, daftarSetoran.value),
+)
+const bisaDipakai = computed(() => totalSaldo.value - totalDisisihkan.value)
+
 const ringkasanBulan = computed(() => hitungRingkasanBulan(transaksiAktif.value, bulanIni))
 
 const transaksiTerbaru = computed(() =>
@@ -134,6 +147,7 @@ function judulTransaksi(trx: Transaksi): string {
     const tujuan = dompetMap.value.get(trx.dompetTujuanId ?? '')?.nama ?? 'Dompet'
     return `${asal} → ${tujuan}`
   }
+  if (trx.jenis === 'penyesuaian') return 'Penyesuaian Saldo'
   return kategoriMap.value.get(trx.kategoriId ?? '')?.nama ?? 'Tanpa Kategori'
 }
 
@@ -159,6 +173,20 @@ function subjudulTransaksi(trx: Transaksi): string {
       </div>
 
       <div class="hero-balance num-tabular">{{ formatRupiah(totalSaldoTampil) }}</div>
+
+      <RouterLink v-if="totalDisisihkan > 0" to="/target-tabungan" class="hero-sisih num-tabular">
+        <span>
+          Bisa dipakai
+          <strong>{{ formatRupiah(Math.max(0, bisaDipakai)) }}</strong>
+        </span>
+        <span>
+          Disisihkan
+          <strong>{{ formatRupiah(totalDisisihkan) }}</strong>
+        </span>
+      </RouterLink>
+      <p v-if="totalDisisihkan > 0 && bisaDipakai < 0" class="hero-terpakai num-tabular" role="status">
+        Uang yang disisihkan sudah terpakai {{ formatRupiah(-bisaDipakai) }}.
+      </p>
 
       <div class="cashflow-pills">
         <div class="pill pill-income num-tabular">
@@ -312,6 +340,9 @@ function subjudulTransaksi(trx: Transaksi): string {
             <span v-if="trx.jenis === 'transfer'" class="trx-icon trx-icon-trf">
               <ArrowLeftRight :size="16" />
             </span>
+            <span v-else-if="trx.jenis === 'penyesuaian'" class="trx-icon trx-icon-trf">
+              <Scale :size="16" />
+            </span>
             <IkonKategori
               v-else
               :ikon="kategoriMap.get(trx.kategoriId ?? '')?.ikon"
@@ -336,7 +367,7 @@ function subjudulTransaksi(trx: Transaksi): string {
                 ? `+${formatRupiah(trx.nominal)}`
                 : trx.jenis === 'pengeluaran'
                   ? `-${formatRupiah(trx.nominal)}`
-                  : formatRupiah(trx.nominal)
+                  : formatRupiah(trx.nominal, { tampilkanTanda: trx.jenis === 'penyesuaian' })
             }}
           </span>
         </button>
@@ -427,6 +458,34 @@ function subjudulTransaksi(trx: Transaksi): string {
   font-weight: 800;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
+}
+
+.hero-sisih {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.hero-sisih strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.hero-terpakai {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-control);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .cashflow-pills {

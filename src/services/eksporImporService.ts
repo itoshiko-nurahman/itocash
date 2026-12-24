@@ -379,7 +379,12 @@ export async function eksporTransaksiCsv(
   for (const trx of urut) {
     const kat = trx.kategoriId ? katMap.get(trx.kategoriId) : undefined
     const katInduk = kat?.indukId ? katMap.get(kat.indukId) : kat
-    const namaInduk = trx.jenis === 'transfer' ? 'Transfer' : (katInduk?.nama ?? '')
+    const namaInduk =
+      trx.jenis === 'transfer'
+        ? 'Transfer'
+        : trx.jenis === 'penyesuaian'
+          ? 'Penyesuaian Saldo'
+          : (katInduk?.nama ?? '')
     const namaSub = kat?.indukId ? kat.nama : ''
     const namaDompet = dompetMap.get(trx.dompetId)?.nama ?? trx.dompetId
     const namaTujuan = trx.dompetTujuanId

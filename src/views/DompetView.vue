@@ -42,6 +42,10 @@ const totalSaldo = computed(() =>
 const modalTerbuka = ref(false)
 const dompetDiedit = ref<Dompet | null>(null)
 
+const saldoDiedit = computed(
+  () => dompetDenganSaldo.value.find((i) => i.dompet.id === dompetDiedit.value?.id)?.saldo ?? 0,
+)
+
 function bukaTambahDompet() {
   dompetDiedit.value = null
   modalTerbuka.value = true
@@ -112,6 +116,7 @@ function labelJenis(jenis: Dompet['jenis']): string {
     <DompetFormModal
       :open="modalTerbuka"
       :dompet="dompetDiedit"
+      :saldo="saldoDiedit"
       @close="modalTerbuka = false"
     />
   </div>

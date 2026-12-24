@@ -8,6 +8,8 @@ export interface TargetTabunganInput {
   tenggat: string | null
   warna?: string
   ikon?: string
+  /** Uang yang langsung disisihkan saat target dibuat */
+  setoranAwal?: number
 }
 
 export interface ProgresTargetTabungan {
@@ -49,6 +51,14 @@ export function hitungProgresTarget(
   }
 }
 
+/** Total uang yang disisihkan di semua target. Uangnya tetap ada di dompet, hanya tidak untuk dipakai. */
+export function hitungTotalDisisihkan(
+  targetAktif: TargetTabungan[],
+  setoranAktif: SetoranTabungan[],
+): number {
+  return targetAktif.reduce((acc, t) => acc + hitungProgresTarget(t, setoranAktif).terkumpul, 0)
+}
+
 export async function tambahTargetTabungan(
   input: TargetTabunganInput,
   dbInstance: ItoCashDB = db,
@@ -79,7 +89,19 @@ export async function tambahTargetTabungan(
     deletedAt: null,
   }
 
-  await dbInstance.targetTabungan.add(baru)
+  await dbInstance.transaction(
+    'rw',
+    [dbInstance.targetTabungan, dbInstance.setoranTabungan],
+    async () => {
+      await dbInstance.targetTabungan.add(baru)
+      if (input.setoranAwal) {
+        await catatSetoranTabungan(
+          { targetId: baru.id, jenis: 'setor', nominal: input.setoranAwal, catatan: 'Setoran awal' },
+          dbInstance,
+        )
+      }
+    },
+  )
   return baru
 }
 

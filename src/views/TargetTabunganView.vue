@@ -38,6 +38,7 @@ const editingTarget = ref<TargetTabungan | null>(null)
 const formNama = ref('')
 // type="number" membuat Vue mengubah isi v-model jadi number, jadi ref bertipe string | number
 const formNominal = ref<string | number>('')
+const formSetoranAwal = ref<string | number>('')
 const formTenggat = ref('')
 const formWarna = ref('#10C088')
 const targetError = ref('')
@@ -49,6 +50,7 @@ function bukaTambahTarget() {
   editingTarget.value = null
   formNama.value = ''
   formNominal.value = ''
+  formSetoranAwal.value = ''
   formTenggat.value = ''
   formWarna.value = '#10C088'
   targetError.value = ''
@@ -80,7 +82,10 @@ async function handleSimpanTarget() {
     if (editingTarget.value) {
       await ubahTargetTabungan(editingTarget.value.id, payload)
     } else {
-      await tambahTargetTabungan(payload)
+      await tambahTargetTabungan({
+        ...payload,
+        setoranAwal: Number(String(formSetoranAwal.value).replace(/[^\d]/g, '')) || 0,
+      })
     }
     targetModalOpen.value = false
   } catch (err) {
@@ -154,7 +159,7 @@ function toggleRiwayat(targetId: string) {
     <section class="card total-card">
       <span class="total-label">Total Dana Tabungan Terkumpul</span>
       <div class="total-value num-tabular">{{ formatRupiah(totalTerkumpul) }}</div>
-      <span class="total-note">Setoran tabungan tidak dihitung sebagai pengeluaran bulanan.</span>
+      <span class="total-note">Uangnya tetap di dompetmu, tapi tidak dihitung sebagai "Bisa dipakai" di Beranda.</span>
     </section>
 
     <div v-if="progresList.length === 0" class="card empty-card">
@@ -278,7 +283,7 @@ function toggleRiwayat(targetId: string) {
                 v-model="formNama"
                 type="text"
                 required
-                placeholder="Contoh: Dana Darurat, Laptop Baru..."
+                placeholder="Contoh: Uang Skripsi, Dana Darurat..."
                 class="input-ctrl"
               />
             </div>
@@ -291,6 +296,11 @@ function toggleRiwayat(targetId: string) {
                 required
                 class="input-ctrl num-tabular"
               />
+            </div>
+
+            <div v-if="!editingTarget" class="field-group">
+              <label class="field-label" for="tgt-awal">Sudah disisihkan sekarang (Rp, opsional)</label>
+              <RupiahInput id="tgt-awal" v-model="formSetoranAwal" class="input-ctrl num-tabular" />
             </div>
 
             <div class="field-group">

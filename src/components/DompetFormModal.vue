@@ -2,12 +2,14 @@
 import { ref, watch } from 'vue'
 import RupiahInput from '@/components/RupiahInput.vue'
 import { Archive, X } from 'lucide-vue-next'
-import { arsipkanDompet, tambahDompet, ubahDompet } from '@/services/dompetService'
+import { arsipkanDompet, sesuaikanSaldoDompet, tambahDompet, ubahDompet } from '@/services/dompetService'
 import type { Dompet, JenisDompet } from '@/types/models'
 
 const props = defineProps<{
   open: boolean
   dompet: Dompet | null
+  /** Saldo terhitung dompet yang sedang diubah */
+  saldo: number
 }>()
 
 const emit = defineEmits<{
@@ -30,7 +32,9 @@ const nama = ref('')
 const jenis = ref<JenisDompet>('bank')
 const warna = ref('#10C088')
 // type="number" membuat Vue mengubah isi v-model menjadi number, jadi tipenya bisa string atau number
-const saldoAwalText = ref<string | number>('0')
+// Mode tambah: saldo awal. Mode ubah: saldo sekarang, perubahannya dicatat sebagai penyesuaian.
+const saldoText = ref<string | number>('0')
+let saldoSaatDibuka = 0
 const errorPesan = ref('')
 const konfirmasiArsip = ref(false)
 const sedangMenyimpan = ref(false)
@@ -45,12 +49,13 @@ watch(
       nama.value = props.dompet.nama
       jenis.value = props.dompet.jenis
       warna.value = props.dompet.warna
-      saldoAwalText.value = String(props.dompet.saldoAwal)
+      saldoSaatDibuka = props.saldo
+      saldoText.value = String(props.saldo)
     } else {
       nama.value = ''
       jenis.value = 'bank'
       warna.value = '#10C088'
-      saldoAwalText.value = '0'
+      saldoText.value = '0'
     }
   },
   { immediate: true },
@@ -58,7 +63,11 @@ watch(
 
 async function handleSimpan() {
   errorPesan.value = ''
-  const saldoMentah = Number(saldoAwalText.value)
+  if (props.dompet && String(saldoText.value).trim() === '') {
+    errorPesan.value = 'Saldo sekarang wajib diisi.'
+    return
+  }
+  const saldoMentah = Number(saldoText.value)
   const parsedSaldo = Number.isFinite(saldoMentah) ? saldoMentah : 0
 
   sedangMenyimpan.value = true
@@ -67,11 +76,12 @@ async function handleSimpan() {
       nama: nama.value,
       jenis: jenis.value,
       warna: warna.value,
-      saldoAwal: Math.round(parsedSaldo),
+      saldoAwal: props.dompet ? props.dompet.saldoAwal : Math.round(parsedSaldo),
     }
 
     if (props.dompet) {
       await ubahDompet(props.dompet.id, payload)
+      if (parsedSaldo !== saldoSaatDibuka) await sesuaikanSaldoDompet(props.dompet.id, parsedSaldo)
     } else {
       await tambahDompet(payload)
     }
@@ -143,15 +153,21 @@ async function handleArsip() {
           </div>
 
           <div class="field-group">
-            <label class="field-label" for="dompet-saldo">Saldo Awal (Rp)</label>
+            <label class="field-label" for="dompet-saldo">
+              {{ dompet ? 'Saldo Sekarang (Rp)' : 'Saldo Awal (Rp)' }}
+            </label>
             <RupiahInput
               id="dompet-saldo"
-              v-model="saldoAwalText"
+              v-model="saldoText"
               class="input-ctrl num-tabular"
               allow-negative
             />
             <span class="field-hint">
-              Saldo tampil = saldo awal + seluruh transaksi aktif dompet ini.
+              {{
+                dompet
+                  ? 'Perubahan saldo dicatat di Riwayat sebagai Penyesuaian Saldo, bukan pemasukan atau pengeluaran.'
+                  : 'Uang yang ada di dompet ini saat mulai dicatat.'
+              }}
             </span>
           </div>
 

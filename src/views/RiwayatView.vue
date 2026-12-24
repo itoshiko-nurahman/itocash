@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { ArrowLeftRight, RotateCcw, Search, X } from 'lucide-vue-next'
+import { ArrowLeftRight, RotateCcw, Scale, Search, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
 import IkonKategori from '@/components/IkonKategori.vue'
@@ -128,6 +128,7 @@ function judulTransaksi(trx: Transaksi): string {
     const tujuan = dompetMap.value.get(trx.dompetTujuanId ?? '')?.nama ?? 'Dompet'
     return `${asal} → ${tujuan}`
   }
+  if (trx.jenis === 'penyesuaian') return 'Penyesuaian Saldo'
   return kategoriMap.value.get(trx.kategoriId ?? '')?.nama ?? 'Tanpa Kategori'
 }
 
@@ -194,6 +195,7 @@ function subjudulTransaksi(trx: Transaksi): string {
             <option value="pengeluaran">Pengeluaran</option>
             <option value="pemasukan">Pemasukan</option>
             <option value="transfer">Transfer</option>
+            <option value="penyesuaian">Penyesuaian saldo</option>
           </select>
         </div>
 
@@ -301,6 +303,9 @@ function subjudulTransaksi(trx: Transaksi): string {
             <span v-if="trx.jenis === 'transfer'" class="trx-icon trx-icon-trf">
               <ArrowLeftRight :size="16" />
             </span>
+            <span v-else-if="trx.jenis === 'penyesuaian'" class="trx-icon trx-icon-trf">
+              <Scale :size="16" />
+            </span>
             <IkonKategori
               v-else
               :ikon="kategoriMap.get(trx.kategoriId ?? '')?.ikon"
@@ -325,7 +330,7 @@ function subjudulTransaksi(trx: Transaksi): string {
                 ? `+${formatRupiah(trx.nominal)}`
                 : trx.jenis === 'pengeluaran'
                   ? `-${formatRupiah(trx.nominal)}`
-                  : formatRupiah(trx.nominal)
+                  : formatRupiah(trx.nominal, { tampilkanTanda: trx.jenis === 'penyesuaian' })
             }}
           </span>
         </button>

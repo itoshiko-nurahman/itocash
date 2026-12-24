@@ -54,6 +54,11 @@ const errorPesan = ref('')
 const konfirmasiHapus = ref(false)
 const sedangMenyimpan = ref(false)
 
+// Penyesuaian saldo dibuat dari menu Dompet; di sini hanya bisa dilihat dan dihapus
+const penyesuaian = computed(() =>
+  editingTransaksi.value?.jenis === 'penyesuaian' ? editingTransaksi.value : null,
+)
+
 function jamSekarang(): string {
   const now = new Date()
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
@@ -84,6 +89,7 @@ function muatForm() {
   tampilNumpad.value = true
 
   const edit = editingTransaksi.value
+  if (edit?.jenis === 'penyesuaian') return
   if (edit) {
     jenis.value = edit.jenis
     nominal.value = edit.nominal
@@ -234,7 +240,13 @@ async function handleHapus() {
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Catat Transaksi">
         <div class="sheet-header">
           <h2 class="sheet-title">
-            {{ editingTransaksi ? 'Ubah Transaksi' : 'Catat Transaksi' }}
+            {{
+              penyesuaian
+                ? 'Penyesuaian Saldo'
+                : editingTransaksi
+                  ? 'Ubah Transaksi'
+                  : 'Catat Transaksi'
+            }}
           </h2>
           <button type="button" class="close-btn tap-target" aria-label="Tutup" @click="tutup">
             <X :size="20" />
@@ -242,7 +254,7 @@ async function handleHapus() {
         </div>
 
         <!-- Tab 3 Jenis Transaksi -->
-        <div class="tab-bar" role="tablist">
+        <div v-if="!penyesuaian" class="tab-bar" role="tablist">
           <button
             type="button"
             role="tab"
@@ -272,7 +284,21 @@ async function handleHapus() {
           </button>
         </div>
 
-        <div class="sheet-body">
+        <div v-if="penyesuaian" class="sheet-body">
+          <div class="nominal-value num-tabular">
+            {{ formatRupiah(penyesuaian.nominal, { tampilkanTanda: true }) }}
+          </div>
+          <span class="num-tabular">
+            {{ daftarDompet.find((d) => d.id === penyesuaian?.dompetId)?.nama ?? 'Dompet' }}:
+            {{ penyesuaian.catatan }}
+          </span>
+          <span class="field-hint">
+            Menghapus catatan ini mengembalikan saldo dompet sebesar selisih di atas.
+          </span>
+          <p v-if="errorPesan" class="error-msg" role="alert">{{ errorPesan }}</p>
+        </div>
+
+        <div v-else class="sheet-body">
           <!-- Kolom Input Cepat satu baris (khusus mode tambah) -->
           <InputCepatPanel v-if="!editingTransaksi" @saved="tutup" />
 
@@ -426,6 +452,7 @@ async function handleHapus() {
           </button>
 
           <button
+            v-if="!penyesuaian"
             type="button"
             class="btn-primary tap-target"
             :disabled="sedangMenyimpan"

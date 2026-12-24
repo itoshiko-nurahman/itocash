@@ -48,8 +48,9 @@ export type JenisTransaksi = 'pengeluaran' | 'pemasukan' | 'transfer'
 export type SumberTransaksi = 'manual' | 'input-cepat' | 'impor' | 'email' | 'gmail'
 
 export interface Transaksi extends SyncMeta {
-  jenis: JenisTransaksi
-  /** Nominal selalu bilangan bulat positif dalam Rupiah */
+  /** 'penyesuaian' = koreksi saldo dompet; bukan pemasukan maupun pengeluaran */
+  jenis: JenisTransaksi | 'penyesuaian'
+  /** Bilangan bulat positif dalam Rupiah; khusus 'penyesuaian' bertanda (minus = saldo turun) */
   nominal: number
   /** Format tanggal YYYY-MM-DD (zona waktu lokal) */
   tanggal: string

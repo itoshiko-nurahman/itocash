@@ -8,10 +8,10 @@ Tampilan terinspirasi Spendee, struktur fitur terinspirasi Ollo.
 
 ## Fitur
 
-- **Multi-dompet.** Tunai, bank, dan e-wallet (BPD DIY Syariah, Bank Jago, DANA, GoPay, ShopeePay). Mendukung pemasukan, pengeluaran, dan transfer antar dompet, termasuk biaya admin yang dicatat terpisah.
+- **Multi-dompet.** Tunai, bank, dan e-wallet (BPD DIY Syariah, Bank Jago, DANA, GoPay, ShopeePay). Mendukung pemasukan, pengeluaran, dan transfer antar dompet, termasuk biaya admin yang dicatat terpisah. Saldo bisa disamakan kapan saja; tiap perubahan tercatat di Riwayat sebagai Penyesuaian Saldo.
 - **Input cepat satu baris.** Ketik `ke cafe beli es teh 5k, nasi goreng 10, ada parkir` dan aplikasi memecahnya menjadi tiga transaksi, dengan parkir otomatis Rp2.000. Kata kunci, nominal bawaan, dan kategori bisa diatur sendiri.
 - **Kategori dua tingkat.** Ubah nama, ikon, kata kunci tebakan, tambah, dan arsipkan.
-- **Anggaran dan target tabungan.** Batas bulanan per kategori dan total, sisa aman per hari, peringatan saat mencapai 80% dan 100%. Target tabungan terpisah dari pengeluaran.
+- **Anggaran dan target tabungan.** Batas bulanan per kategori dan total, sisa aman per hari, peringatan saat mencapai 80% dan 100%. Target tabungan terpisah dari pengeluaran, dan uang yang disisihkan dikurangkan dari "Bisa dipakai" di Beranda.
 - **Hutang dan piutang.** Catat uang yang kamu pinjam dan yang kamu pinjamkan, lengkap dengan jatuh tempo, cicilan bertahap, dan riwayat per orang. Tiap catatan bisa dipilih ikut mengubah saldo dompet atau dicatat terpisah, jadi statistik pengeluaran tidak tercampur.
 - **Statistik.** Donat per kategori beserta subkategori, grafik batang bulanan dan harian, tren 6 sampai 12 bulan, heatmap pengeluaran harian, dan selisih dibanding bulan lalu.
 - **Sinkron Google Sheets (opsional).** Sinkron dua arah antar perangkat. Jika konflik, catatan dengan `updatedAt` terbaru yang menang.

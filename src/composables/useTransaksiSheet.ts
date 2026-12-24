@@ -18,7 +18,6 @@ export function useTransaksiSheet() {
 
   function bukaUbah(transaksi: Transaksi) {
     editingTransaksi.value = transaksi
-    initialJenis.value = transaksi.jenis
     isOpen.value = true
   }
 

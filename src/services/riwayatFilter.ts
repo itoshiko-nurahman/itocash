@@ -1,4 +1,4 @@
-import type { Dompet, JenisTransaksi, Kategori, Transaksi } from '@/types/models'
+import type { Dompet, Kategori, Transaksi } from '@/types/models'
 
 export type PeriodeFilterRiwayat =
   | 'semua'
@@ -8,7 +8,7 @@ export type PeriodeFilterRiwayat =
   | 'bulan-lalu'
   | 'pilih-tanggal'
 
-export type JenisFilterRiwayat = 'semua' | JenisTransaksi
+export type JenisFilterRiwayat = 'semua' | Transaksi['jenis']
 
 export interface FilterRiwayat {
   kueri: string
@@ -173,11 +173,13 @@ function cocokPencarian(
   const dompetAsal = dompetMap.get(trx.dompetId)?.nama ?? ''
   const dompetTujuan = trx.dompetTujuanId ? (dompetMap.get(trx.dompetTujuanId)?.nama ?? '') : ''
 
-  const gabunganTeks = [trx.catatan ?? '', kat?.nama ?? '', induk?.nama ?? '', dompetAsal, dompetTujuan]
+  const labelJenis = trx.jenis === 'penyesuaian' ? 'penyesuaian saldo' : ''
+
+  const gabunganTeks = [trx.catatan ?? '', kat?.nama ?? '', induk?.nama ?? '', dompetAsal, dompetTujuan, labelJenis]
     .join(' ')
     .toLowerCase()
 
-  const nominalTrx = Math.round(trx.nominal)
+  const nominalTrx = Math.abs(Math.round(trx.nominal))
 
   for (const kata of kataDaftar) {
     if (gabunganTeks.includes(kata)) continue
@@ -193,7 +195,7 @@ function cocokPencarian(
 
 /**
  * Menghitung ringkasan jumlah transaksi, total pemasukan, dan total pengeluaran.
- * Transaksi transfer masuk hitungan jumlah, tetapi tidak dihitung masuk ataupun keluar.
+ * Transfer dan penyesuaian saldo masuk hitungan jumlah, tetapi tidak dihitung masuk ataupun keluar.
  */
 export function hitungRingkasanRiwayat(items: Transaksi[]): RingkasanRiwayat {
   let totalMasuk = 0

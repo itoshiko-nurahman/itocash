@@ -1,7 +1,7 @@
 import { db, type ItoCashDB } from '@/db/database'
 import type { Dompet, JenisDompet, PembayaranUtang, Transaksi, Utang } from '@/types/models'
 import { selisihSaldoDariUtang } from '@/services/utangService'
-import { generateId, getTodayIso } from '@/utils/format'
+import { formatRupiah, generateId, getTodayIso } from '@/utils/format'
 
 export interface DompetInput {
   nama: string
@@ -31,6 +31,8 @@ export function hitungSaldoDompet(
       saldo += trx.nominal
     } else if (trx.jenis === 'pengeluaran' && trx.dompetId === dompet.id) {
       saldo -= trx.nominal
+    } else if (trx.jenis === 'penyesuaian' && trx.dompetId === dompet.id) {
+      saldo += trx.nominal
     } else if (trx.jenis === 'transfer') {
       if (trx.dompetId === dompet.id) {
         saldo -= trx.nominal
@@ -63,7 +65,7 @@ export function getBulanSebelumnya(bulanIso: string): string {
 
 /**
  * Menghitung total pemasukan & pengeluaran bulan berjalan serta selisih pengeluaran vs bulan lalu.
- * Transaksi bertipe 'transfer' tidak dihitung sebagai pemasukan maupun pengeluaran.
+ * Transaksi bertipe 'transfer' dan 'penyesuaian' tidak dihitung sebagai pemasukan maupun pengeluaran.
  */
 export function hitungRingkasanBulan(
   transaksiAktif: Transaksi[],
@@ -183,6 +185,56 @@ export async function ubahDompet(
     warna: input.warna || lama.warna,
     ikon: input.ikon ?? lama.ikon,
     updatedAt: new Date().toISOString(),
+  })
+}
+
+/**
+ * Menyamakan saldo dompet dengan uang sebenarnya. Selisihnya dicatat sebagai transaksi 'penyesuaian',
+ * sehingga saldo awal tidak berubah dan setiap perubahan punya riwayat.
+ */
+export async function sesuaikanSaldoDompet(
+  id: string,
+  saldoBaru: number,
+  dbInstance: ItoCashDB = db,
+): Promise<void> {
+  if (!Number.isFinite(saldoBaru)) {
+    throw new Error('Saldo tidak valid.')
+  }
+
+  const { dompet: tDompet, transaksi: tTransaksi, utang: tUtang, pembayaranUtang: tBayar } = dbInstance
+  await dbInstance.transaction('rw', [tDompet, tTransaksi, tUtang, tBayar], async () => {
+    const dompet = await tDompet.get(id)
+    if (!dompet || dompet.deletedAt !== null) {
+      throw new Error('Dompet tidak ditemukan.')
+    }
+
+    const saldoLama = hitungSaldoDompet(
+      dompet,
+      await tTransaksi.filter((t) => t.deletedAt === null).toArray(),
+      await tUtang.filter((u) => u.deletedAt === null).toArray(),
+      await tBayar.filter((p) => p.deletedAt === null).toArray(),
+    )
+    const saldoTujuan = Math.round(saldoBaru)
+    if (saldoTujuan === saldoLama) return
+
+    const now = new Date()
+    await tTransaksi.add({
+      id: generateId(),
+      jenis: 'penyesuaian',
+      nominal: saldoTujuan - saldoLama,
+      tanggal: getTodayIso(),
+      waktu: now.toTimeString().slice(0, 5),
+      dompetId: id,
+      dompetTujuanId: null,
+      kategoriId: null,
+      catatan: `${formatRupiah(saldoLama)} → ${formatRupiah(saldoTujuan)}`,
+      sumber: 'manual',
+      refId: null,
+      transferGroupId: null,
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+      deletedAt: null,
+    })
   })
 }
 
