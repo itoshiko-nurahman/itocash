@@ -4,6 +4,7 @@ import RupiahInput from '@/components/RupiahInput.vue'
 import { ChevronLeft, ChevronRight, Pencil, PiggyBank, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import IkonKategori from '@/components/IkonKategori.vue'
 import {
   geserBulan,
   hitungRingkasanAnggaranBulan,
@@ -210,7 +211,7 @@ async function handleSimpanBatas() {
       >
         <div class="cat-top">
           <div class="cat-left">
-            <span class="cat-dot" :style="{ backgroundColor: item.kategori.warna }"></span>
+            <IkonKategori :ikon="item.kategori.ikon" :warna="item.kategori.warna" :ukuran="30" />
             <span class="cat-name">{{ item.kategori.nama }}</span>
           </div>
 
@@ -250,6 +251,7 @@ async function handleSimpanBatas() {
 
     <!-- Modal Atur Batas Anggaran -->
     <Teleport to="body">
+    <Transition name="sheet">
       <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Atur Batas Anggaran">
           <div class="modal-head">
@@ -286,6 +288,7 @@ async function handleSimpanBatas() {
           </form>
         </div>
       </div>
+    </Transition>
     </Teleport>
   </div>
 </template>
@@ -528,13 +531,6 @@ async function handleSimpanBatas() {
   gap: 8px;
   min-width: 0;
   flex: 1;
-}
-
-.cat-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  flex-shrink: 0;
 }
 
 .cat-name {

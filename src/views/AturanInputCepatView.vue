@@ -4,6 +4,7 @@ import RupiahInput from '@/components/RupiahInput.vue'
 import { ChevronLeft, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import IkonKategori from '@/components/IkonKategori.vue'
 import { hapusAturan, tambahAturan, toggleAktifAturan, ubahAturan } from '@/services/aturanService'
 import { formatRupiah } from '@/utils/format'
 import type { AturanInputCepat, Kategori } from '@/types/models'
@@ -98,6 +99,10 @@ async function handleHapus() {
 
     <div class="card rule-list">
       <div v-for="item in daftarAturan" :key="item.id" class="rule-row">
+        <IkonKategori
+          :ikon="kategoriMap.get(item.kategoriId ?? '')?.ikon"
+          :warna="kategoriMap.get(item.kategoriId ?? '')?.warna"
+        />
         <div class="rule-meta" @click="bukaUbah(item)">
           <div class="rule-kw">"{{ item.kataKunci }}"</div>
           <div class="rule-sub num-tabular">
@@ -129,6 +134,7 @@ async function handleHapus() {
     </div>
 
     <Teleport to="body">
+    <Transition name="sheet">
       <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Form Aturan Input Cepat">
           <div class="modal-head">
@@ -190,6 +196,7 @@ async function handleHapus() {
           </form>
         </div>
       </div>
+    </Transition>
     </Teleport>
   </div>
 </template>

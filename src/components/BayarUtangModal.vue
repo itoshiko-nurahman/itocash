@@ -80,6 +80,7 @@ async function handleSimpan() {
 
 <template>
   <Teleport to="body">
+  <Transition name="sheet">
     <div v-if="open && status" class="modal-backdrop" @click.self="emit('close')">
       <div class="modal-panel" role="dialog" aria-modal="true" :aria-label="judul">
         <div class="modal-head">
@@ -146,6 +147,7 @@ async function handleSimpan() {
         </form>
       </div>
     </div>
+  </Transition>
   </Teleport>
 </template>
 

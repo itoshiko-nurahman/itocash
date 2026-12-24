@@ -7,6 +7,7 @@ import { useLiveQuery } from '@/composables/useLiveQuery'
 import { useToast } from '@/composables/useToast'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import InputCepatPanel from '@/components/InputCepatPanel.vue'
+import IkonKategori from '@/components/IkonKategori.vue'
 import NumpadKalkulator from '@/components/NumpadKalkulator.vue'
 import { cekPeringatanAnggaran } from '@/services/anggaranService'
 import {
@@ -228,6 +229,7 @@ async function handleHapus() {
 
 <template>
   <Teleport to="body">
+  <Transition name="sheet">
     <div v-if="isOpen" class="sheet-backdrop" @click.self="tutup">
       <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Catat Transaksi">
         <div class="sheet-header">
@@ -323,7 +325,7 @@ async function handleHapus() {
                   :class="{ active: indukKategoriId === induk.id }"
                   @click="pilihIndukKategori(induk)"
                 >
-                  <span class="chip-dot" :style="{ backgroundColor: induk.warna }"></span>
+                  <IkonKategori :ikon="induk.ikon" :warna="induk.warna" :ukuran="24" />
                   <span class="chip-text">{{ induk.nama }}</span>
                 </button>
               </div>
@@ -340,6 +342,7 @@ async function handleHapus() {
                   :class="{ active: kategoriId === sub.id }"
                   @click="kategoriId = sub.id"
                 >
+                  <IkonKategori :ikon="sub.ikon" :warna="sub.warna" :ukuran="24" />
                   <span class="chip-text">{{ sub.nama }}</span>
                 </button>
               </div>
@@ -433,6 +436,7 @@ async function handleHapus() {
         </div>
       </div>
     </div>
+  </Transition>
   </Teleport>
 </template>
 
@@ -599,7 +603,7 @@ async function handleHapus() {
 .chip {
   min-height: 36px;
   max-width: 100%;
-  padding: 6px 11px;
+  padding: 5px 11px 5px 6px;
   border-radius: var(--radius-pill);
   background: var(--bg-subtle);
   color: var(--text-primary);
@@ -615,13 +619,6 @@ async function handleHapus() {
   background: var(--accent-primary-soft);
   color: var(--accent-primary-text);
   border-color: var(--accent-primary);
-}
-
-.chip-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
 }
 
 .chip-text {

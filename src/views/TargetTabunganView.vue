@@ -253,6 +253,7 @@ function toggleRiwayat(targetId: string) {
 
     <!-- Modal Tambah / Ubah Target -->
     <Teleport to="body">
+    <Transition name="sheet">
       <div v-if="targetModalOpen" class="modal-backdrop" @click.self="targetModalOpen = false">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Form Target Tabungan">
           <div class="modal-head">
@@ -332,10 +333,12 @@ function toggleRiwayat(targetId: string) {
           </form>
         </div>
       </div>
+    </Transition>
     </Teleport>
 
     <!-- Modal Setor / Tarik -->
     <Teleport to="body">
+    <Transition name="sheet">
       <div v-if="setoranModalOpen" class="modal-backdrop" @click.self="setoranModalOpen = false">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Catat Setoran Tabungan">
           <div class="modal-head">
@@ -387,6 +390,7 @@ function toggleRiwayat(targetId: string) {
           </form>
         </div>
       </div>
+    </Transition>
     </Teleport>
   </div>
 </template>

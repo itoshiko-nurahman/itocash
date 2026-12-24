@@ -5,6 +5,7 @@ import type { ChartData, ChartOptions } from 'chart.js'
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import IkonKategori from '@/components/IkonKategori.vue'
 import { useTheme } from '@/composables/useTheme'
 import HeatmapHarian from '@/components/HeatmapHarian.vue'
 import { ensureChartRegistered } from '@/utils/chartSetup'
@@ -34,6 +35,8 @@ const { data: daftarKategori } = useLiveQuery<Kategori[]>(
   () => db.kategori.toArray(),
   [],
 )
+
+const kategoriMap = computed(() => new Map(daftarKategori.value.map((k) => [k.id, k])))
 
 const periode = ref<JenisPeriode>('bulanan')
 const jangkarIso = ref(getTodayIso())
@@ -415,7 +418,11 @@ const trendOptions = computed<ChartOptions<'line'>>(() => ({
                 :aria-expanded="kategoriTerbukaId === item.kategoriId"
                 @click="toggleKategori(item.kategoriId)"
               >
-                <span class="cat-dot" :style="{ backgroundColor: item.warna }"></span>
+                <IkonKategori
+                  :ikon="kategoriMap.get(item.kategoriId)?.ikon"
+                  :warna="item.warna"
+                  :ukuran="24"
+                />
                 <span class="legend-name">{{ item.nama }}</span>
                 <span class="legend-pct num-tabular">{{ item.persen }}%</span>
                 <span class="legend-amt num-tabular">{{ formatRupiah(item.nominal) }}</span>
@@ -574,7 +581,11 @@ const trendOptions = computed<ChartOptions<'line'>>(() => ({
       <div v-else class="mom-list">
         <div v-for="item in perbandingan.perKategori" :key="item.kategoriId" class="mom-row">
           <div class="mom-cat">
-            <span class="cat-dot" :style="{ backgroundColor: item.warna }"></span>
+            <IkonKategori
+              :ikon="kategoriMap.get(item.kategoriId)?.ikon"
+              :warna="item.warna"
+              :ukuran="30"
+            />
             <div class="mom-cat-text">
               <span class="mom-cat-name">{{ item.nama }}</span>
               <span class="mom-cat-sub num-tabular">
@@ -873,13 +884,6 @@ const trendOptions = computed<ChartOptions<'line'>>(() => ({
   background: var(--bg-subtle);
 }
 
-.cat-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .legend-name {
   flex: 1;
   min-width: 0;
@@ -911,6 +915,7 @@ const trendOptions = computed<ChartOptions<'line'>>(() => ({
   margin: 2px 0 6px 14px;
   padding: 6px 8px;
   border-left: 2px solid var(--border-subtle);
+  animation: muncul-naik 0.2s ease-out;
   display: flex;
   flex-direction: column;
   gap: 4px;

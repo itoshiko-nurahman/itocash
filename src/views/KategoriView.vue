@@ -3,9 +3,11 @@ import { computed, ref } from 'vue'
 import { Archive, ChevronLeft, Pencil, Plus, X } from 'lucide-vue-next'
 import { db } from '@/db/database'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import IkonKategori from '@/components/IkonKategori.vue'
 import { arsipkanKategori, tambahKategori, ubahKategori } from '@/services/kategoriService'
 import { KATEGORI_BIAYA_ADMIN_ID } from '@/services/transaksiService'
 import type { JenisKategori, Kategori } from '@/types/models'
+import { IKON_KATEGORI } from '@/utils/ikonKategori'
 
 const { data: semuaKategori } = useLiveQuery<Kategori[]>(
   () => db.kategori.filter((k) => k.deletedAt === null).sortBy('urutan'),
@@ -32,21 +34,6 @@ const warnaPilihan = [
   '#EF4444',
   '#14B8A6',
   '#64748B',
-]
-
-const ikonPilihan = [
-  'tag',
-  'coffee',
-  'utensils',
-  'home',
-  'shopping-bag',
-  'car',
-  'fuel',
-  'book-open',
-  'heart-pulse',
-  'sparkles',
-  'wallet',
-  'gift',
 ]
 
 const modalOpen = ref(false)
@@ -174,7 +161,7 @@ async function handleArsip() {
       <section v-for="induk in kategoriIndukList" :key="induk.id" class="card group-card">
         <div class="kat-row" @click="bukaUbah(induk)">
           <div class="kat-left">
-            <span class="kat-dot" :style="{ backgroundColor: induk.warna }"></span>
+            <IkonKategori :ikon="induk.ikon" :warna="induk.warna" />
             <div class="kat-meta">
               <div class="kat-name-line">
                 <span class="kat-name">{{ induk.nama }}</span>
@@ -214,6 +201,7 @@ async function handleArsip() {
             class="sub-row"
             @click="bukaUbah(sub)"
           >
+            <IkonKategori :ikon="sub.ikon" :warna="sub.warna" :ukuran="28" />
             <div class="kat-meta">
               <div class="sub-name">{{ sub.nama }}</div>
               <div v-if="(sub.kataKunci?.length ?? 0) > 0" class="kat-kw">
@@ -234,6 +222,7 @@ async function handleArsip() {
     </div>
 
     <Teleport to="body">
+    <Transition name="sheet">
       <div v-if="modalOpen" class="modal-backdrop" @click.self="modalOpen = false">
         <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Form Kategori">
           <div class="modal-head">
@@ -272,10 +261,21 @@ async function handleArsip() {
             </div>
 
             <div class="field-group">
-              <label class="field-label" for="kat-ikon">Nama Ikon</label>
-              <select id="kat-ikon" v-model="formIkon" class="input-ctrl">
-                <option v-for="ic in ikonPilihan" :key="ic" :value="ic">{{ ic }}</option>
-              </select>
+              <span class="field-label">Ikon</span>
+              <div class="ikon-grid">
+                <button
+                  v-for="(_, nama) in IKON_KATEGORI"
+                  :key="nama"
+                  type="button"
+                  class="ikon-btn"
+                  :class="{ active: formIkon === nama }"
+                  :aria-label="`Pilih ikon ${nama}`"
+                  :aria-pressed="formIkon === nama"
+                  @click="formIkon = nama"
+                >
+                  <IkonKategori :ikon="nama" :warna="formWarna" />
+                </button>
+              </div>
             </div>
 
             <div class="field-group">
@@ -332,6 +332,7 @@ async function handleArsip() {
           </form>
         </div>
       </div>
+    </Transition>
     </Teleport>
   </div>
 </template>
@@ -420,13 +421,6 @@ async function handleArsip() {
   gap: 10px;
   min-width: 0;
   flex: 1;
-}
-
-.kat-dot {
-  width: 10px;
-  height: 28px;
-  border-radius: 6px;
-  flex-shrink: 0;
 }
 
 .kat-meta {
@@ -571,6 +565,28 @@ async function handleArsip() {
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 14px;
+}
+
+.ikon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 4px;
+  max-height: 188px;
+  overflow-y: auto;
+}
+
+.ikon-btn {
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 2px solid transparent;
+}
+
+.ikon-btn.active {
+  border-color: var(--text-primary);
 }
 
 .swatch-row {

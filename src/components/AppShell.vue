@@ -356,6 +356,11 @@ const desktopLinks = [
   color: var(--accent-primary);
 }
 
+.bottom-tab.active :deep(svg),
+.desktop-nav-item.active :deep(svg) {
+  animation: ikon-pop 0.3s ease-out;
+}
+
 .fab-slot {
   display: flex;
   justify-content: center;

@@ -12,7 +12,9 @@ import {
   Wallet,
 } from 'lucide-vue-next'
 import { db } from '@/db/database'
+import { useAngkaAnimasi } from '@/composables/useAngkaAnimasi'
 import { useLiveQuery } from '@/composables/useLiveQuery'
+import IkonKategori from '@/components/IkonKategori.vue'
 import { useTransaksiSheet } from '@/composables/useTransaksiSheet'
 import { hitungRingkasanBulan, hitungSaldoDompet } from '@/services/dompetService'
 import { hitungRingkasanUtang } from '@/services/utangService'
@@ -112,6 +114,8 @@ const totalSaldo = computed(() =>
   dompetDenganSaldo.value.reduce((acc, item) => acc + item.saldo, 0),
 )
 
+const totalSaldoTampil = useAngkaAnimasi(() => totalSaldo.value)
+
 const ringkasanBulan = computed(() => hitungRingkasanBulan(transaksiAktif.value, bulanIni))
 
 const transaksiTerbaru = computed(() =>
@@ -154,7 +158,7 @@ function subjudulTransaksi(trx: Transaksi): string {
         <span class="hero-month">{{ formatBulanTahun(bulanIni) }}</span>
       </div>
 
-      <div class="hero-balance num-tabular">{{ formatRupiah(totalSaldo) }}</div>
+      <div class="hero-balance num-tabular">{{ formatRupiah(totalSaldoTampil) }}</div>
 
       <div class="cashflow-pills">
         <div class="pill pill-income num-tabular">
@@ -305,18 +309,14 @@ function subjudulTransaksi(trx: Transaksi): string {
           @click="bukaUbah(trx)"
         >
           <div class="trx-left">
-            <span
-              class="trx-icon"
-              :class="{
-                'trx-icon-in': trx.jenis === 'pemasukan',
-                'trx-icon-out': trx.jenis === 'pengeluaran',
-                'trx-icon-trf': trx.jenis === 'transfer',
-              }"
-            >
-              <ArrowDownLeft v-if="trx.jenis === 'pemasukan'" :size="16" />
-              <ArrowUpRight v-else-if="trx.jenis === 'pengeluaran'" :size="16" />
-              <ArrowLeftRight v-else :size="16" />
+            <span v-if="trx.jenis === 'transfer'" class="trx-icon trx-icon-trf">
+              <ArrowLeftRight :size="16" />
             </span>
+            <IkonKategori
+              v-else
+              :ikon="kategoriMap.get(trx.kategoriId ?? '')?.ikon"
+              :warna="kategoriMap.get(trx.kategoriId ?? '')?.warna"
+            />
             <div class="trx-meta">
               <div class="trx-title">{{ judulTransaksi(trx) }}</div>
               <div class="trx-sub">{{ subjudulTransaksi(trx) }}</div>
@@ -662,16 +662,6 @@ function subjudulTransaksi(trx: Transaksi): string {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.trx-icon-in {
-  background: var(--accent-primary-soft);
-  color: var(--accent-primary-text);
-}
-
-.trx-icon-out {
-  background: var(--danger-soft);
-  color: var(--danger-text);
 }
 
 .trx-icon-trf {

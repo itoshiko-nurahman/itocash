@@ -116,3 +116,95 @@ a {
 .muted {
   color: var(--text-secondary);
 }
+
+/* ---------- Animasi bersama ---------- */
+@keyframes muncul-naik {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes ikon-pop {
+  50% {
+    transform: scale(1.22);
+  }
+}
+
+@keyframes bar-tumbuh {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Isi halaman muncul berurutan. Hanya 7 blok pertama, agar Riwayat yang panjang tetap ringan */
+.page-content > * > :nth-child(-n + 7):not(.beranda-kolom),
+.beranda-kolom > * {
+  animation: muncul-naik 0.32s ease-out backwards;
+}
+
+.page-content > * > :nth-child(2),
+.beranda-kolom > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.page-content > * > :nth-child(3),
+.beranda-kolom > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.page-content > * > :nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+
+.bar-fill {
+  transform-origin: left;
+  animation: bar-tumbuh 0.6s ease-out;
+}
+
+.chip.active .ikon-kategori,
+.ikon-btn.active .ikon-kategori {
+  animation: ikon-pop 0.25s ease-out;
+}
+
+button,
+a.card {
+  transition: transform 0.12s ease;
+}
+
+button:active,
+a.card:active {
+  transform: scale(0.97);
+}
+
+/* Modal dan sheet: latar memudar, panel naik dari bawah */
+.sheet-enter-active,
+.sheet-leave-active {
+  transition: opacity 0.22s ease;
+}
+
+.sheet-enter-active > *,
+.sheet-leave-active > * {
+  transition: transform 0.22s ease-out;
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+  opacity: 0;
+}
+
+.sheet-enter-from > *,
+.sheet-leave-to > * {
+  transform: translateY(48px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
