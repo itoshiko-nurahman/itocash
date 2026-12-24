@@ -12,6 +12,9 @@ dist-ssr/
 # Privasi: tangkapan layar email pribadi (jangan pernah unggah ke repo publik)
 contoh-email/
 
+# Privasi: riwayat transaksi dan laporan rekening
+Data Keuangan/
+
 # Editor & OS
 .vscode/*
 !.vscode/extensions.json
